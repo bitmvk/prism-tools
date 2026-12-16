@@ -1,0 +1,53 @@
+package = 7
+id = "bitmvk.blur"
+version = 1
+name = "Blur"
+icon = "icon.svg"
+placement = "late"
+category = "effects"
+
+identity = "at_defaults"
+
+[kind]
+type = "filter"
+output = "out"
+
+[[kind.passes]]
+name = "shrink"
+wgsl = "shrink.wgsl"
+writes = { name = "small", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "small_h"
+wgsl = "small_h.wgsl"
+reads = ["small"]
+writes = { name = "small_h", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "small_v"
+wgsl = "small_v.wgsl"
+reads = ["small_h"]
+writes = { name = "small_v", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "blur_h"
+wgsl = "blur_h.wgsl"
+reach = { param = "radius", times = 3.0, render_px = 26, along = "x" }
+writes = { name = "h", format = "rgba32f" }
+
+[[kind.passes]]
+name = "blur_v"
+wgsl = "blur_v.wgsl"
+reach = { param = "radius", times = 3.0, render_px = 26, along = "y" }
+reads = ["h", "small_v"]
+writes = { name = "out", format = "rgba32f" }
+
+[[params]]
+key = "radius"
+label = "Radius"
+kind = { float = { default = 0.0, min = 0.0, max = 200.0, unit = "source_pixels" } }
+
+[[params]]
+key = "amount"
+label = "Amount"
+kind = { float = { default = 100.0, min = 0.0, max = 100.0, unit = "strength" } }

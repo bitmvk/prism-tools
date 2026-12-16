@@ -16,7 +16,7 @@ UPLOAD=0
 [ "${1:-}" = "--upload" ] && UPLOAD=1
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || echo bitmvk/prism-noise-reduction)"
+REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || echo bitmvk/prism-tools)"
 OUT="$ROOT/dist/$TAG"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
@@ -60,7 +60,7 @@ for d in sorted(os.listdir(root)):
     entries.append(entry)
     print(f"{tid}: rev {entry['rev']}, {len(data)} bytes")
 
-index = {"format": 1, "name": "Noise Reduction", "namespace": NAMESPACE, "tools": entries}
+index = {"format": 1, "name": "Prism Tools", "namespace": NAMESPACE, "tools": entries}
 with open(os.path.join(out, "tools.json"), "w") as f:
     json.dump(index, f, indent=2)
     f.write("\n")
