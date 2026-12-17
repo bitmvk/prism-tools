@@ -1,11 +1,11 @@
 package = 7
-id = "builtin.presence"
+id = "bitmvk.presence"
 version = 1
 name = "Presence"
 icon = "icon.svg"
 placement = "early"
 category = "light"
-advisories = [{ after = "builtin.tone" }]
+advisories = [{ after = "bitmvk.tone" }]
 
 identity = "at_defaults"
 

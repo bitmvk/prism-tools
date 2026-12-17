@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.geometry"
+id = "bitmvk.geometry"
 version = 8
 name = "Geometry"
 icon = "icon.svg"

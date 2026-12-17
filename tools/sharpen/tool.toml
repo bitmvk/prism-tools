@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.sharpen"
+id = "bitmvk.sharpen"
 version = 1
 name = "Sharpen"
 icon = "icon.svg"

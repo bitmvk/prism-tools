@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.raw.vignette"
+id = "bitmvk.raw.vignette"
 version = 2
 name = "Lens Corrections"
 identity = "hook"

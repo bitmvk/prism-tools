@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.mask.brush"
+id = "bitmvk.mask.brush"
 version = 2
 name = "Brush"
 icon = "icon.svg"

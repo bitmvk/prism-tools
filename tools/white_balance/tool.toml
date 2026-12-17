@@ -1,11 +1,11 @@
 package = 7
-id = "builtin.white_balance"
+id = "bitmvk.white_balance"
 version = 2
 name = "White Balance"
 icon = "icon.svg"
 placement = "early"
 category = "color"
-advisories = [{ before = "builtin.tone" }]
+advisories = [{ before = "bitmvk.tone" }]
 
 identity = "at_defaults"
 

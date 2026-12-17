@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.demosaic.mhc"
+id = "bitmvk.demosaic.mhc"
 version = 1
 name = "Malvar-He-Cutler (Bayer)"
 icon = "icon.svg"

@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.tone"
+id = "bitmvk.tone"
 version = 1
 name = "Tone"
 icon = "icon.svg"

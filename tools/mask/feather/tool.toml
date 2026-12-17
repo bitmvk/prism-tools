@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.mask.feather"
+id = "bitmvk.mask.feather"
 version = 1
 name = "Feather Mask"
 icon = "icon.svg"

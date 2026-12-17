@@ -1,11 +1,11 @@
 package = 7
-id = "builtin.vignette"
+id = "bitmvk.vignette"
 version = 1
 name = "Vignette"
 icon = "icon.svg"
 placement = "late"
 category = "effects"
-advisories = [{ after = "builtin.geometry" }]
+advisories = [{ after = "bitmvk.geometry" }]
 
 identity = "at_defaults"
 

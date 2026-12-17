@@ -1,12 +1,13 @@
 # Prism Tools
 
-Extra tools for [Prism](https://github.com/bitmvk/prism), published as a tool source.
+Every tool in [Prism](https://github.com/bitmvk/prism) lives here: tone, color, curves, geometry,
+masks, demosaicing, lens corrections and the rest. Prism bundles a pinned copy of this repo, so
+all of them work offline from the first launch, and checks its releases for newer versions
+(Settings › Tool sources).
 
-In Prism, add the source `bitmvk/prism-tools`, then install the tools you want.
-
-If you added the old `bitmvk/prism-noise-reduction` source, remove it first: both publish the
-`bitmvk` tools, and Prism allows one source for each namespace. Removing it also removes Noise
-Reduction, so install it again from here; saved edits that use it then work as before.
+Each directory under `tools/` with a `tool.toml` is one tool: a manifest, WGSL shaders, and Luau
+hooks where it needs them. `tools/shared/` holds WGSL modules that several tools include; a
+release packs each tool with the modules it uses.
 
 ## Blur (Effects)
 
@@ -32,9 +33,15 @@ shadow and highlight noise are treated alike. Luminance and Color at 0 leave the
 ## Releasing
 
 ```sh
-./release.sh v0.1.0           # writes dist/v0.1.0/{<tool id>.zip,...,tools.json}
-./release.sh v0.1.0 --upload  # creates the GitHub release and uploads them
+./release.sh           # writes dist/v<VERSION>/{<tool id>.zip,...,tools.json}
+./release.sh --upload  # creates the GitHub release v<VERSION> and uploads them
 ```
 
-Each directory with a `tool.toml` is one tool. Bump its `version` when the tool changes so
-Prism offers the update.
+Raise `VERSION` first. Prism offers every tool that changed in a release newer than the copy it
+bundles; unchanged tools are not offered again. When the changed tools need a newer Prism, raise
+`OLDEST_APP` to its version: older apps then say they need an update instead of installing them.
+
+Raise a tool's own `version` only when its saved values change meaning, with a `migrate` step
+from every earlier version.
+
+To bundle a release in Prism, move its `prism-tools` submodule to that commit.

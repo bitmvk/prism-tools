@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.mask.color"
+id = "bitmvk.mask.color"
 version = 1
 name = "Color Range"
 icon = "icon.svg"

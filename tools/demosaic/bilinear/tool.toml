@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.demosaic.bilinear"
+id = "bitmvk.demosaic.bilinear"
 version = 1
 name = "Bilinear (any CFA)"
 icon = "icon.svg"

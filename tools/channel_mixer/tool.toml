@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.channel_mixer"
+id = "bitmvk.channel_mixer"
 version = 1
 name = "Channel Mixer"
 icon = "icon.svg"

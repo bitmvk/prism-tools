@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.hsl"
+id = "bitmvk.hsl"
 version = 1
 name = "HSL"
 icon = "icon.svg"

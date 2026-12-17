@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.raw.highlight_clip"
+id = "bitmvk.raw.highlight_clip"
 version = 1
 name = "Highlight Clip"
 icon = "icon.svg"

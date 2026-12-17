@@ -1,5 +1,5 @@
 package = 7
-id = "builtin.mask.radial"
+id = "bitmvk.mask.radial"
 version = 1
 name = "Radial Gradient"
 icon = "icon.svg"
