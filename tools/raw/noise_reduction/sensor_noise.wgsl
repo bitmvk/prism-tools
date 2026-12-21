@@ -27,8 +27,8 @@ fn destabilised(s: Stabiliser, units: f32) -> f32 {
     return sign(units) * (s.read_deviation * magnitude + s.shot_gain * 0.25 * magnitude * magnitude);
 }
 
-fn light_lost_by_averaging_roots(s: Stabiliser, removed_variance: f32, clean: f32) -> f32 {
+fn light_lost_by_averaging_roots(s: Stabiliser, removed_variance: f32, local_mean: f32) -> f32 {
     let spread = sqrt(max(removed_variance, SMALLEST_VARIANCE));
-    let side_of_black = 2.0 * smoothstep(-spread, spread, clean) - 1.0;
+    let side_of_black = 2.0 * smoothstep(-spread, spread, local_mean) - 1.0;
     return s.shot_gain * 0.25 * removed_variance * side_of_black;
 }

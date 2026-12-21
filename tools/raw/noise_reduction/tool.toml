@@ -13,77 +13,23 @@ type = "filter"
 output = "out"
 
 [[kind.passes]]
-name = "stabilise"
-wgsl = "stabilise.wgsl"
-writes = { name = "smooth_0", format = "r32f" }
-
-[[kind.passes]]
-name = "row_1"
-wgsl = "levels/row_1.wgsl"
-reach = { render_px = 2, along = "x" }
-reads = ["smooth_0"]
-writes = { name = "half_smooth_1", format = "r32f" }
-
-[[kind.passes]]
-name = "column_1"
-wgsl = "levels/column_1.wgsl"
-reach = { render_px = 2, along = "y" }
-reads = ["half_smooth_1"]
+name = "level_1"
+wgsl = "level_1.wgsl"
+reach = { render_px = 2 }
 writes = { name = "smooth_1", format = "r32f" }
 
 [[kind.passes]]
-name = "shrink_1"
-wgsl = "levels/shrink_1.wgsl"
-reach = { render_px = 2 }
-reads = ["smooth_0", "smooth_1"]
-writes = { name = "removed_1", format = "rgba16f" }
-
-[[kind.passes]]
-name = "row_2"
-wgsl = "levels/row_2.wgsl"
-reach = { render_px = 4, along = "x" }
-reads = ["smooth_1"]
-writes = { name = "half_smooth_2", format = "r32f" }
-
-[[kind.passes]]
-name = "column_2"
-wgsl = "levels/column_2.wgsl"
-reach = { render_px = 4, along = "y" }
-reads = ["half_smooth_2"]
-writes = { name = "smooth_2", format = "r32f" }
-
-[[kind.passes]]
-name = "shrink_2"
-wgsl = "levels/shrink_2.wgsl"
+name = "level_2"
+wgsl = "level_2.wgsl"
 reach = { render_px = 4 }
-reads = ["smooth_1", "smooth_2", "removed_1"]
-writes = { name = "removed_2", format = "rgba16f" }
-
-[[kind.passes]]
-name = "row_3"
-wgsl = "levels/row_3.wgsl"
-reach = { render_px = 8, along = "x" }
-reads = ["smooth_2"]
-writes = { name = "half_smooth_3", format = "r32f" }
-
-[[kind.passes]]
-name = "column_3"
-wgsl = "levels/column_3.wgsl"
-reach = { render_px = 8, along = "y" }
-reads = ["half_smooth_3"]
-writes = { name = "smooth_3", format = "r32f" }
-
-[[kind.passes]]
-name = "shrink_3"
-wgsl = "levels/shrink_3.wgsl"
-reach = { render_px = 8 }
-reads = ["smooth_2", "smooth_3", "removed_2"]
-writes = { name = "removed_3", format = "rgba16f" }
+reads = ["smooth_1"]
+writes = { name = "smooth_2", format = "r32f" }
 
 [[kind.passes]]
 name = "restore"
 wgsl = "restore.wgsl"
-reads = ["removed_3"]
+reach = { render_px = 4 }
+reads = ["smooth_1", "smooth_2"]
 writes = { name = "out", format = "r32f" }
 
 [[params]]
