@@ -13,9 +13,14 @@ wgsl = "shader.wgsl"
 [[params]]
 key = "ramp"
 label = "Gradient"
-kind = { gradient = {} }
+kind = { gradient = { interpolation = "perceptual" } }
 
 [[params]]
 key = "amount"
 label = "Amount"
 kind = { float = { default = 100.0, min = 0.0, max = 100.0, unit = "percent" } }
+
+[[params]]
+key = "extend_highlights"
+label = "Extend Highlights"
+kind = { bool = { default = true } }

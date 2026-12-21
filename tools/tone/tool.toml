@@ -9,8 +9,64 @@ category = "light"
 identity = "at_defaults"
 
 [kind]
-type = "pixel"
-wgsl = "shader.wgsl"
+type = "filter"
+output = "out"
+pixel = { wgsl = "pixel.wgsl", covers = ["post"] }
+
+[[kind.passes]]
+name = "zone_light"
+wgsl = "zone_light.wgsl"
+writes = { name = "light", scale = 0.25, format = "r32f" }
+when = ["tone.highlights", "tone.shadows"]
+
+[[kind.passes]]
+name = "zone_moments_h"
+wgsl = "zone_moments_h.wgsl"
+reach = { source_px = 28, render_px = 2, along = "x" }
+reads = ["light"]
+writes = { name = "moments", scale = 0.25, format = "rgba32f" }
+when = ["tone.highlights", "tone.shadows"]
+
+[[kind.passes]]
+name = "zone_lines_v"
+wgsl = "zone_lines_v.wgsl"
+reach = { source_px = 28, render_px = 2, along = "y" }
+reads = ["moments"]
+writes = { name = "lines", scale = 0.25, format = "rgba32f" }
+when = ["tone.highlights", "tone.shadows"]
+
+[[kind.passes]]
+name = "zone_smooth_h"
+wgsl = "zone_smooth_h.wgsl"
+reach = { source_px = 28, render_px = 2, along = "x" }
+reads = ["lines"]
+writes = { name = "lines_h", scale = 0.25, format = "rgba32f" }
+when = ["tone.highlights", "tone.shadows"]
+
+[[kind.passes]]
+name = "zone_smooth_v"
+wgsl = "zone_smooth_v.wgsl"
+reach = { source_px = 28, render_px = 2, along = "y" }
+reads = ["lines_h"]
+writes = { name = "lines_smooth", scale = 0.25, format = "rgba32f" }
+when = ["tone.highlights", "tone.shadows"]
+
+[[kind.passes]]
+name = "zone_apply"
+wgsl = "zone_apply.wgsl"
+reach = { render_px = 8 }
+reads = ["lines_smooth"]
+writes = { name = "zoned", format = "rgba32f" }
+when = ["tone.highlights", "tone.shadows"]
+fallback = "input"
+
+[[kind.passes]]
+name = "post"
+wgsl = "post.wgsl"
+reads = ["zoned"]
+writes = { name = "out", format = "rgba32f" }
+when = ["tone.exposure", "tone.contrast", "tone.whites", "tone.blacks", "levels.black_point", "levels.white_point"]
+fallback = "zoned"
 
 [[params]]
 key = "tone"

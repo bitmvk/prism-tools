@@ -1,18 +1,49 @@
 --!strict
-type Params = { radius: number }
+type Params = { radius: number, edge_aware: boolean }
 
 local f32 = prism.f32
 local hooks: Hooks<Params> = {}
 
-local THREE_SIGMA_PER_RADIUS = 1.5
-local EIGHTH_SIZE_PATH_ABOVE_REACH_PX = 63
-local EIGHTH_SIZE_BLOCKS_INTERPOLATED_PX = 24
-local FULL_SIZE_ROUNDING_PX = 2
+local SIGMA_PER_RADIUS = 0.5
+local CUTOFF_SIGMAS = 3
+local SIGMAS_PER_COARSE_STEP = 4
+local COARSEST_STEP = 8
+local FINEST_GUIDED_STEP = 4
+local BOX_AND_SPLINE_SUPPORT_IN_STEPS = 3
+local ROUNDING_PX = 2
+
+local function coarse_step(sigma: number, finest: number): number
+	local step = COARSEST_STEP
+	while step > finest and sigma < SIGMAS_PER_COARSE_STEP * step do
+		step = step // 2
+	end
+	return step
+end
+
+local function no_feather(p: Params): boolean
+	return p.radius == 0
+end
+
+hooks.identity = no_feather
+
+local GUIDED_PASS = "guided"
 
 function hooks.reach(p: Params, ctx: Ctx, pass: string): Length
-	local reach = f32(f32(f32(p.radius) * f32(ctx.render_px_per_source_px)) * THREE_SIGMA_PER_RADIUS)
-	local extra = if reach > EIGHTH_SIZE_PATH_ABOVE_REACH_PX then EIGHTH_SIZE_BLOCKS_INTERPOLATED_PX else FULL_SIZE_ROUNDING_PX
-	return { render_px = math.ceil(math.max(f32(reach + extra), 0)) }
+	if p.edge_aware ~= (pass == GUIDED_PASS) then
+		return { render_px = 0 }
+	end
+	local sigma = f32(f32(f32(p.radius) * f32(ctx.render_px_per_source_px)) * SIGMA_PER_RADIUS)
+	local reach: number
+	if p.edge_aware then
+		local step = coarse_step(sigma, FINEST_GUIDED_STEP)
+		local one_blur = CUTOFF_SIGMAS * math.max(sigma, step) + step
+		reach = 2 * one_blur + BOX_AND_SPLINE_SUPPORT_IN_STEPS * step
+	else
+		local step = coarse_step(sigma, 1)
+		local around = if step == 1 then 0 else BOX_AND_SPLINE_SUPPORT_IN_STEPS * step
+		reach = CUTOFF_SIGMAS * sigma + around
+	end
+	return { render_px = math.ceil(math.max(reach + ROUNDING_PX, 0)) }
 end
 
 return hooks

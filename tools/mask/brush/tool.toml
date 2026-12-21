@@ -11,6 +11,7 @@ category = "masking"
 type = "brush"
 wgsl = "shader.wgsl"
 strokes = "strokes"
+image_when = ["auto_mask"]
 
 [[params]]
 key = "strokes"
@@ -36,3 +37,8 @@ kind = { float = { default = 100.0, min = 1.0, max = 100.0, unit = "strength" } 
 key = "mode"
 label = "Mode"
 kind = { enum = { default = "brush", options = [{ key = "brush", label = "Brush" }, { key = "erase", label = "Erase" }], icons = ["icon.svg", "eraser.svg"] } }
+
+[[params]]
+key = "auto_mask"
+label = "Auto Mask"
+kind = { bool = { default = false } }

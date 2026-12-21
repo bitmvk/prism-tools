@@ -26,9 +26,14 @@ kind = { float = { default = 50.0, min = 0.0, max = 100.0, unit = "strength" } }
 [[params]]
 key = "roundness"
 label = "Roundness"
-kind = { float = { default = 0.0, min = 0.0, max = 100.0, unit = "strength" } }
+kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } }
 
 [[params]]
 key = "feather"
 label = "Feather"
 kind = { float = { default = 50.0, min = 0.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "highlights"
+label = "Highlights"
+kind = { float = { default = 0.0, min = 0.0, max = 100.0, unit = "strength" } }

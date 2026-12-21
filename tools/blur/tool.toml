@@ -13,33 +13,77 @@ type = "filter"
 output = "out"
 
 [[kind.passes]]
-name = "shrink"
+name = "shrink_to_half"
 wgsl = "shrink.wgsl"
-writes = { name = "small", scale = 0.125, format = "rgba32f" }
+reads = ["coverage"]
+writes = { name = "half", scale = 0.5, format = "rgba32f" }
 
 [[kind.passes]]
-name = "small_h"
+name = "half_h"
 wgsl = "small_h.wgsl"
-reads = ["small"]
-writes = { name = "small_h", scale = 0.125, format = "rgba32f" }
+reads = ["half"]
+writes = { name = "half_h", scale = 0.5, format = "rgba32f" }
 
 [[kind.passes]]
-name = "small_v"
+name = "half_v"
 wgsl = "small_v.wgsl"
-reads = ["small_h"]
-writes = { name = "small_v", scale = 0.125, format = "rgba32f" }
+reads = ["half_h"]
+writes = { name = "half_v", scale = 0.5, format = "rgba32f" }
+
+[[kind.passes]]
+name = "shrink_to_quarter"
+wgsl = "shrink.wgsl"
+reads = ["coverage"]
+writes = { name = "quarter", scale = 0.25, format = "rgba32f" }
+
+[[kind.passes]]
+name = "quarter_h"
+wgsl = "small_h.wgsl"
+reads = ["quarter"]
+writes = { name = "quarter_h", scale = 0.25, format = "rgba32f" }
+
+[[kind.passes]]
+name = "quarter_v"
+wgsl = "small_v.wgsl"
+reads = ["quarter_h"]
+writes = { name = "quarter_v", scale = 0.25, format = "rgba32f" }
+
+[[kind.passes]]
+name = "shrink_to_eighth"
+wgsl = "shrink.wgsl"
+reads = ["coverage"]
+writes = { name = "eighth", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "eighth_h"
+wgsl = "small_h.wgsl"
+reads = ["eighth"]
+writes = { name = "eighth_h", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "eighth_v"
+wgsl = "small_v.wgsl"
+reads = ["eighth_h"]
+writes = { name = "eighth_v", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "cover"
+wgsl = "cover.wgsl"
+reads = ["coverage"]
+writes = { name = "covered", format = "rgba32f" }
 
 [[kind.passes]]
 name = "blur_h"
 wgsl = "blur_h.wgsl"
-reach = { param = "radius", times = 3.0, render_px = 26, along = "x" }
+reach = { hook = true, along = "x" }
+reads = ["covered"]
 writes = { name = "h", format = "rgba32f" }
 
 [[kind.passes]]
 name = "blur_v"
 wgsl = "blur_v.wgsl"
-reach = { param = "radius", times = 3.0, render_px = 26, along = "y" }
-reads = ["h", "small_v"]
+reach = { hook = true, along = "y" }
+reads = ["h", "half_v", "quarter_v", "eighth_v"]
 writes = { name = "out", format = "rgba32f" }
 
 [[params]]

@@ -5,6 +5,7 @@ name = "Subject"
 identity = "hook"
 icon = "icon.svg"
 output = "mask"
+matte = true
 category = "masking"
 bake = "manual"
 
@@ -22,19 +23,60 @@ raw = "every_texel"
 writes = { name = "guide", format = "rgba16f" }
 
 [[kind.passes]]
-name = "refine"
-wgsl = "refine.wgsl"
-reach = { render_px = 61 }
+name = "cell_guide_h"
+wgsl = "cell_guide_h.wgsl"
+reach = { render_px = 7, along = "x" }
 raw = "every_texel"
 reads = ["guide"]
+writes = { name = "cell_guide_h", format = "rgba32f" }
+
+[[kind.passes]]
+name = "cell_guide_v"
+wgsl = "cell_guide_v.wgsl"
+reach = { render_px = 7, along = "y" }
+raw = "every_texel"
+reads = ["cell_guide_h"]
+writes = { name = "cell_guide", format = "rgba32f" }
+
+[[kind.passes]]
+name = "cell_mask"
+wgsl = "cell_mask.wgsl"
+raw = "every_texel"
+writes = { name = "cell_mask", format = "r32f" }
+
+[[kind.passes]]
+name = "refine"
+wgsl = "refine.wgsl"
+reach = { render_px = 50 }
+raw = "every_texel"
+reads = ["guide", "cell_guide", "cell_mask"]
 writes = { name = "refined", format = "r32f" }
+
+[[kind.passes]]
+name = "shift_h"
+wgsl = "shift_h.wgsl"
+reach = { hook = true, along = "x" }
+raw = "every_texel"
+reads = ["refined"]
+writes = { name = "shift_h", format = "r32f" }
+when = ["shift"]
+
+[[kind.passes]]
+name = "shift_v"
+wgsl = "shift_v.wgsl"
+reach = { hook = true, along = "y" }
+raw = "every_texel"
+reads = ["shift_h"]
+writes = { name = "shifted", format = "r32f" }
+when = ["shift"]
+fallback = "refined"
 
 [[kind.passes]]
 name = "feather_h"
 wgsl = "feather_h.wgsl"
 reach = { param = "feather", times = 1.5, render_px = 2, along = "x" }
 raw = "every_texel"
-reads = ["refined"]
+reads = ["shifted"]
 writes = { name = "feather_h", format = "r32f" }
 when = ["feather"]
 
@@ -44,9 +86,18 @@ wgsl = "feather_v.wgsl"
 reach = { param = "feather", times = 1.5, render_px = 2, along = "y" }
 raw = "every_texel"
 reads = ["feather_h"]
-writes = { name = "out", format = "r32f" }
+writes = { name = "feathered", format = "r32f" }
 when = ["feather"]
-fallback = "refined"
+fallback = "shifted"
+
+[[kind.passes]]
+name = "contrast"
+wgsl = "contrast.wgsl"
+raw = "every_texel"
+reads = ["feathered"]
+writes = { name = "out", format = "r32f" }
+when = ["contrast"]
+fallback = "feathered"
 
 [[params]]
 key = "bitmap"

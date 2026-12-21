@@ -119,11 +119,6 @@ local function white_with_temperature_stopping_at_the_slider_ends(x: number, y: 
 	return kelvin, toward_magenta / LOCUS_TINT_PER_LIGHTROOM_TINT
 end
 
-local function scene_light_that_neutralises(c: { number }, ctx: Ctx): { number }
-	local ax, ay = prism.cct_to_xy(white_custom_adapts_from(ctx))
-	return times(prism.bradford(D65_X, D65_Y, ax, ay), c)
-end
-
 function hooks.pick(p: Params, ctx: Ctx, xyz: vector, raw: boolean): (Writes?, string?)
 	local c = { xyz.x, xyz.y, xyz.z }
 	local brightest = max3(times(REC2020_WORKING_SPACE, c))
@@ -134,14 +129,11 @@ function hooks.pick(p: Params, ctx: Ctx, xyz: vector, raw: boolean): (Writes?, s
 	if brightest > WORKING_SPACE_CHANNEL_TELLS_A_CAST.max or clipped then
 		return nil, "Too bright to pick"
 	end
-	local light = scene_light_that_neutralises(c, ctx)
-	for _, l in light do
-		if not (l > 0 and l < math.huge) then
-			return nil, "That color can't be made neutral"
-		end
+	local x, y = ctx.light_that_neutralises(xyz)
+	if not (x and y) then
+		return nil, "That color can't be made neutral"
 	end
-	local sum = light[1] + light[2] + light[3]
-	local temperature, tint = white_with_temperature_stopping_at_the_slider_ends(light[1] / sum, light[2] / sum)
+	local temperature, tint = white_with_temperature_stopping_at_the_slider_ends(x, y)
 	return { temperature = temperature, tint = prism.clamped("tint", tint) }
 end
 

@@ -2,6 +2,7 @@ package = 7
 id = "bitmvk.mask.feather"
 version = 1
 name = "Feather Mask"
+identity = "hook"
 icon = "icon.svg"
 input = "mask"
 output = "mask"
@@ -16,39 +17,93 @@ name = "down"
 wgsl = "down.wgsl"
 raw = "every_texel"
 reads = ["mask"]
-writes = { name = "lo", format = "r32f", scale = 0.125 }
+writes = { name = "coarse", format = "r32f", scale = 0.5 }
 
 [[kind.passes]]
-name = "lo_h"
-wgsl = "lo_h.wgsl"
+name = "coarse_h"
+wgsl = "coarse_h.wgsl"
 raw = "every_texel"
-reads = ["lo"]
-writes = { name = "lo_h", format = "r32f", scale = 0.125 }
+reads = ["coarse"]
+writes = { name = "coarse_h", format = "r32f", scale = 0.5 }
 
 [[kind.passes]]
-name = "lo_v"
-wgsl = "lo_v.wgsl"
+name = "coarse_v"
+wgsl = "coarse_v.wgsl"
 raw = "every_texel"
-reads = ["lo_h"]
-writes = { name = "lo_v", format = "r32f", scale = 0.125 }
+reads = ["coarse_h"]
+writes = { name = "coarse_v", format = "r32f", scale = 0.5 }
 
 [[kind.passes]]
 name = "blur_h"
 wgsl = "blur_h.wgsl"
-reach = { hook = true, along = "x" }
 raw = "every_texel"
 reads = ["mask"]
 writes = { name = "h", format = "r32f" }
 
 [[kind.passes]]
-name = "blur_v"
-wgsl = "blur_v.wgsl"
-reach = { hook = true, along = "y" }
+name = "guided_down"
+wgsl = "guided_down.wgsl"
 raw = "every_texel"
-reads = ["h", "lo_v"]
+reads = ["mask"]
+writes = { name = "moments", format = "rgba32f", scale = 0.25 }
+when = ["edge_aware"]
+
+[[kind.passes]]
+name = "guided_h"
+wgsl = "guided_h.wgsl"
+raw = "every_texel"
+reads = ["moments"]
+writes = { name = "moments_h", format = "rgba32f", scale = 0.25 }
+when = ["edge_aware"]
+
+[[kind.passes]]
+name = "guided_solve"
+wgsl = "guided_solve.wgsl"
+raw = "every_texel"
+reads = ["moments_h"]
+writes = { name = "line", format = "rgba32f", scale = 0.25 }
+when = ["edge_aware"]
+
+[[kind.passes]]
+name = "guided_line_h"
+wgsl = "guided_line_h.wgsl"
+raw = "every_texel"
+reads = ["line"]
+writes = { name = "line_h", format = "rgba32f", scale = 0.25 }
+when = ["edge_aware"]
+
+[[kind.passes]]
+name = "guided_line_v"
+wgsl = "guided_line_v.wgsl"
+raw = "every_texel"
+reads = ["line_h"]
+writes = { name = "line_v", format = "rgba32f", scale = 0.25 }
+when = ["edge_aware"]
+
+[[kind.passes]]
+name = "blurred"
+wgsl = "blurred.wgsl"
+reach = { hook = true }
+raw = "every_texel"
+reads = ["h", "coarse_v"]
+writes = { name = "blurred", format = "r32f" }
+
+[[kind.passes]]
+name = "guided"
+wgsl = "guided.wgsl"
+reach = { hook = true }
+raw = "every_texel"
+reads = ["line_v"]
 writes = { name = "out", format = "r32f" }
+when = ["edge_aware"]
+fallback = "blurred"
 
 [[params]]
 key = "radius"
 label = "Radius"
 kind = { float = { default = 20.0, min = 0.0, max = 200.0, unit = "source_pixels" } }
+
+[[params]]
+key = "edge_aware"
+label = "Follow Edges"
+kind = { bool = { default = false } }

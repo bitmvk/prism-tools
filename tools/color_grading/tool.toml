@@ -35,3 +35,8 @@ kind = { wheel = {} }
 key = "balance"
 label = "Balance"
 kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "blending"
+label = "Blending"
+kind = { float = { default = 50.0, min = 0.0, max = 100.0, unit = "strength" } }

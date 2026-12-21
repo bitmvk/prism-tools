@@ -18,6 +18,16 @@ end
 
 hooks.identity = mask_not_made_yet
 
+local SHIFT_LONG_EDGE_SHARE_AT_FULL_STRENGTH = 0.01
+local FULL_STRENGTH = 100
+local INTERPOLATED_AND_ROUNDING_PX = 2
+
+function hooks.reach(p: Params, ctx: Ctx, pass: string): Length
+	local long_edge = math.max(ctx.source_size_px.x, ctx.source_size_px.y)
+	local shift_px = math.abs(p.shift) / FULL_STRENGTH * SHIFT_LONG_EDGE_SHARE_AT_FULL_STRENGTH * long_edge
+	return { render_px = math.ceil(shift_px * ctx.render_px_per_source_px + INTERPOLATED_AND_ROUNDING_PX) }
+end
+
 local function request(p: Params): MlRequest
 	local settings = prism.ml.settings
 	return {

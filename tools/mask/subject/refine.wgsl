@@ -1,42 +1,114 @@
 #include "common.wgsl"
 
+const CELLS_EACH_SIDE = 2;
+const SIGMA_CELLS = 1.0;
+const FARTHEST_CELL_PX = 48.0;
+const RIDGE_PER_SQUARED_MEAN_LUMINANCE = 1e-3;
+const RIDGE_IN_THE_DARK = 1e-8;
+const SMALLEST_PIVOT_PER_RIDGE = 1e-3;
+
+struct Cell { centre_px: vec2f, guide: vec3f, mask: f32 }
+
+fn tile_px_of(global_px: vec2i) -> vec2i { return global_px - core_origin(); }
+
+fn bilinear_cell_guide(at_global_px: vec2f) -> vec3f {
+    let p = at_global_px - 0.5;
+    let i = tile_px_of(vec2i(floor(p)));
+    let f = p - floor(p);
+    let a = mix(core_load(tex_cell_guide, i).rgb, core_load(tex_cell_guide, i + vec2i(1, 0)).rgb, f.x);
+    let b = mix(core_load(tex_cell_guide, i + vec2i(0, 1)).rgb, core_load(tex_cell_guide, i + vec2i(1, 1)).rgb, f.x);
+    return mix(a, b, f.y);
+}
+
+fn texel_cell(texel: vec2i) -> Cell {
+    let centre = (vec2f(texel) + 0.5) / mask_texels() * core_frame_size() * core_px_per_pt();
+    return Cell(centre, bilinear_cell_guide(centre), blob_bitmap_load(texel).r);
+}
+
+fn pixel_cell(global_px: vec2i) -> Cell {
+    let px = tile_px_of(global_px);
+    return Cell(vec2f(global_px) + 0.5, core_load(tex_guide, px).rgb, core_load(tex_cell_mask, px).r);
+}
+
+struct Moments { weight: f32, guide: vec3f, mask: f32, guide_mask: vec3f, square: vec3f, cross: vec3f }
+
+fn with_cell(m: Moments, c: Cell, w: f32, origin: vec3f) -> Moments {
+    let g = c.guide - origin;
+    return Moments(
+        m.weight + w,
+        m.guide + w * g,
+        m.mask + w * c.mask,
+        m.guide_mask + w * c.mask * g,
+        m.square + w * g * g,
+        m.cross + w * vec3f(g.x * g.y, g.x * g.z, g.y * g.z),
+    );
+}
+
+fn moments_around(px: vec2i, origin: vec3f) -> Moments {
+    let here = vec2f(px + core_origin()) + 0.5;
+    let texels = cells_are_texels();
+    let at_cell = select(here - 0.5, here / core_px_per_pt() / core_frame_size() * mask_texels() - 0.5, texels);
+    let nearest = vec2i(round(at_cell));
+    let inv_two_sigma2 = 1.0 / (2.0 * SIGMA_CELLS * SIGMA_CELLS);
+    var m = Moments(0.0, vec3f(0.0), 0.0, vec3f(0.0), vec3f(0.0), vec3f(0.0));
+    for (var j = -CELLS_EACH_SIDE; j <= CELLS_EACH_SIDE; j++) {
+        for (var i = -CELLS_EACH_SIDE; i <= CELLS_EACH_SIDE; i++) {
+            let at = nearest + vec2i(i, j);
+            var c: Cell;
+            if (texels) { c = texel_cell(at); } else { c = pixel_cell(at); }
+            if (any(abs(c.centre_px - here) > vec2f(FARTHEST_CELL_PX))) { continue; }
+            let away = vec2f(at) - at_cell;
+            m = with_cell(m, c, exp(-dot(away, away) * inv_two_sigma2), origin);
+        }
+    }
+    return m;
+}
+
+struct Spd { diagonal: vec3f, off: vec3f }
+
+fn cholesky_solve(a: Spd, rhs: vec3f, smallest_pivot: f32) -> vec3f {
+    let l00 = a.diagonal.x;
+    if (!(l00 > smallest_pivot)) { return vec3f(0.0); }
+    let r0 = sqrt(l00);
+    let l10 = a.off.x / r0;
+    let l20 = a.off.y / r0;
+    let p1 = a.diagonal.y - l10 * l10;
+    if (!(p1 > smallest_pivot)) { return vec3f(0.0); }
+    let r1 = sqrt(p1);
+    let l21 = (a.off.z - l20 * l10) / r1;
+    let p2 = a.diagonal.z - l20 * l20 - l21 * l21;
+    if (!(p2 > smallest_pivot)) { return vec3f(0.0); }
+    let r2 = sqrt(p2);
+    let y0 = rhs.x / r0;
+    let y1 = (rhs.y - l10 * y0) / r1;
+    let y2 = (rhs.z - l20 * y0 - l21 * y1) / r2;
+    let x2 = y2 / r2;
+    let x1 = (y1 - l21 * x2) / r1;
+    let x0 = (y0 - l10 * x1 - l20 * x2) / r0;
+    let x = vec3f(x0, x1, x2);
+    return select(vec3f(0.0), x, all(x == x) && all(abs(x) < vec3f(BRIGHTER_THAN_ANY_SCENE)));
+}
+
+fn regressed_alpha(px: vec2i) -> f32 {
+    let origin = core_load(tex_guide, px).rgb;
+    let m = moments_around(px, origin);
+    if (!(m.weight > 0.0)) { return clamp(core_load(tex_cell_mask, px).r, 0.0, 1.0); }
+    let guide_mean = m.guide / m.weight;
+    let mask_mean = m.mask / m.weight;
+    let luminance = max(core_luminance(guide_mean + origin), 0.0);
+    let ridge = RIDGE_PER_SQUARED_MEAN_LUMINANCE * luminance * luminance + RIDGE_IN_THE_DARK;
+    let variance = max(m.square / m.weight - guide_mean * guide_mean, vec3f(0.0)) + ridge;
+    let covariance = m.cross / m.weight - vec3f(guide_mean.x * guide_mean.y, guide_mean.x * guide_mean.z, guide_mean.y * guide_mean.z);
+    let with_mask = m.guide_mask / m.weight - guide_mean * mask_mean;
+    let slope = cholesky_solve(Spd(variance, covariance), with_mask, SMALLEST_PIVOT_PER_RIDGE * ridge);
+    return clamp(mask_mean - dot(slope, guide_mean), 0.0, 1.0);
+}
+
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3u) {
     let dims = textureDimensions(core_out);
     if (id.x >= dims.x || id.y >= dims.y) { return; }
     let px = vec2i(id.xy);
-    if (params.bitmap == 0u) {
-        textureStore(core_out, px, vec4f(0.0, 0.0, 0.0, 1.0));
-        return;
-    }
-    let d = vec2f(blob_bitmap_size());
-    let frame = core_frame_size();
-    let texel_px = frame / d * core_px_per_pt();
-    let here = vec2f(px) + 0.5;
-    let tp = core_px_to_pos(here) / frame * d - 0.5;
-    let base = vec2i(floor(tp));
-    let g = core_load(tex_guide, px).rgb;
-    let bilinear = blob_bitmap_sample(core_px_to_pos(here), frame).r;
-    let inv_two_sigma_space2 = 1.0 / (2.0 * SIGMA_SPACE_TEXELS * SIGMA_SPACE_TEXELS);
-    let inv_two_sigma_range2 = 1.0 / (2.0 * SIGMA_RANGE_PERCEPTUAL_RGB * SIGMA_RANGE_PERCEPTUAL_RGB);
-    var acc = 1e-4 * bilinear;
-    var ws = 1e-4;
-    for (var j = -1; j <= 2; j++) {
-        for (var i = -1; i <= 2; i++) {
-            let t = base + vec2i(i, j);
-            let c = core_pos_to_px((vec2f(t) + 0.5) / d * frame);
-            if (any(abs(c - here) > vec2f(MAX_REACH))) { continue; }
-            let m = blob_bitmap_load(t).r;
-            let ds = vec2f(t) - tp;
-            let dg = g - texel_guide(tex_guide, c, texel_px);
-            let conf = abs(2.0 * m - 1.0);
-            let sure = 0.01 + conf * conf;
-            let w = exp(-(dot(ds, ds) * inv_two_sigma_space2 + dot(dg, dg) * inv_two_sigma_range2)) * sure;
-            acc += w * m;
-            ws += w;
-        }
-    }
-    var refined = clamp(acc / ws, 0.0, 1.0);
-    if (!feather_passes_run()) { refined = shift_and_contrast(refined); }
-    textureStore(core_out, px, vec4f(refined, 0.0, 0.0, 1.0));
+    let alpha = select(regressed_alpha(px), 0.0, params.bitmap == 0u);
+    textureStore(core_out, px, vec4f(alpha, 0.0, 0.0, 1.0));
 }

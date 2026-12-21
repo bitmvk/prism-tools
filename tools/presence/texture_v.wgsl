@@ -13,7 +13,7 @@ fn main(
     let dims = textureDimensions(core_out);
     let inside = id.x < dims.x && id.y < dims.y;
     if (amt == 0.0) {
-        if (inside) { textureStore(core_out, px, textureLoad(tex_s1, px, 0)); }
+        if (inside) { textureStore(core_out, px, textureLoad(tex_dehazed, px, 0)); }
         return;
     }
     let b = texture_bands();
@@ -41,7 +41,7 @@ fn main(
         acc_hi += pair.y * wh;
         ws_hi += 2.0 * wh;
     }
-    let c = textureLoad(tex_s1, px, 0);
+    let c = textureLoad(tex_dehazed, px, 0);
     let l = max(core_luminance(c.rgb), 1e-6);
     let ev = log2(l / 0.18);
     let mid = 1.0 - smoothstep(1.5, 4.0, abs(ev));

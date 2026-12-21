@@ -13,16 +13,23 @@ type = "filter"
 output = "out"
 
 [[kind.passes]]
-name = "blur_h"
-wgsl = "blur_h.wgsl"
-reach = { param = "radius", times = 3.0, render_px = 2, along = "x" }
-writes = { name = "h", format = "r32f" }
+name = "base_h"
+wgsl = "base_h.wgsl"
+reach = { param = "radius", times = 3.0, render_px = 1, along = "x" }
+writes = { name = "across", format = "r32f" }
 
 [[kind.passes]]
-name = "blur_v"
-wgsl = "blur_v.wgsl"
-reach = { param = "radius", times = 3.0, render_px = 2, along = "y" }
-reads = ["h"]
+name = "base_v"
+wgsl = "base_v.wgsl"
+reach = { param = "radius", times = 3.0, render_px = 1, along = "y" }
+reads = ["across"]
+writes = { name = "levels", format = "rgba32f" }
+
+[[kind.passes]]
+name = "finish"
+wgsl = "finish.wgsl"
+reach = { render_px = 1 }
+reads = ["levels"]
 writes = { name = "out", format = "rgba32f" }
 
 [[params]]
@@ -36,6 +43,11 @@ label = "Radius"
 kind = { float = { default = 1.0, min = 0.5, max = 3.0, unit = "source_pixels" } }
 
 [[params]]
-key = "threshold"
-label = "Threshold"
-kind = { float = { default = 0.0, min = 0.0, max = 100.0, unit = "strength" } }
+key = "noise"
+label = "Noise"
+kind = { float = { default = 25.0, min = 0.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "halo"
+label = "Halo"
+kind = { float = { default = 25.0, min = 0.0, max = 100.0, unit = "strength" } }

@@ -1,0 +1,132 @@
+package = 7
+id = "bitmvk.lens_blur"
+version = 1
+name = "Lens Blur"
+icon = "icon.svg"
+placement = "late"
+category = "effects"
+
+identity = "at_defaults"
+
+[kind]
+type = "filter"
+output = "out"
+
+[[kind.passes]]
+name = "surroundings"
+wgsl = "surroundings.wgsl"
+reach = { param = "radius", times = 1.0, render_px = 24 }
+when = ["highlights"]
+reads = ["coverage"]
+writes = { name = "surroundings", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "surroundings_h"
+wgsl = "surroundings_h.wgsl"
+when = ["highlights"]
+reads = ["surroundings"]
+writes = { name = "surroundings_h", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "surroundings_v"
+wgsl = "surroundings_v.wgsl"
+when = ["highlights"]
+reads = ["surroundings_h"]
+writes = { name = "surroundings_v", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "lit"
+wgsl = "lit.wgsl"
+when = ["highlights"]
+fallback = "input"
+reads = ["surroundings_v"]
+writes = { name = "lit", format = "rgba32f" }
+
+[[kind.passes]]
+name = "shrink_to_half"
+wgsl = "shrink.wgsl"
+reads = ["lit", "coverage"]
+writes = { name = "half", scale = 0.5, format = "rgba32f" }
+
+[[kind.passes]]
+name = "half_disc"
+wgsl = "gather.wgsl"
+reads = ["half"]
+writes = { name = "half_disc", scale = 0.5, format = "rgba32f" }
+
+[[kind.passes]]
+name = "shrink_to_quarter"
+wgsl = "shrink.wgsl"
+reads = ["lit", "coverage"]
+writes = { name = "quarter", scale = 0.25, format = "rgba32f" }
+
+[[kind.passes]]
+name = "quarter_disc"
+wgsl = "gather.wgsl"
+reads = ["quarter"]
+writes = { name = "quarter_disc", scale = 0.25, format = "rgba32f" }
+
+[[kind.passes]]
+name = "shrink_to_eighth"
+wgsl = "shrink.wgsl"
+reads = ["lit", "coverage"]
+writes = { name = "eighth", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "row_1_real"
+wgsl = "disc/row_1_real.wgsl"
+reads = ["eighth"]
+writes = { name = "real_1", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "row_1_imaginary"
+wgsl = "disc/row_1_imaginary.wgsl"
+reads = ["eighth"]
+writes = { name = "imaginary_1", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "row_2_real"
+wgsl = "disc/row_2_real.wgsl"
+reads = ["eighth"]
+writes = { name = "real_2", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "row_2_imaginary"
+wgsl = "disc/row_2_imaginary.wgsl"
+reads = ["eighth"]
+writes = { name = "imaginary_2", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "row_3_real"
+wgsl = "disc/row_3_real.wgsl"
+reads = ["eighth"]
+writes = { name = "real_3", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "row_3_imaginary"
+wgsl = "disc/row_3_imaginary.wgsl"
+reads = ["eighth"]
+writes = { name = "imaginary_3", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "columns"
+wgsl = "disc/columns.wgsl"
+reads = ["real_1", "imaginary_1", "real_2", "imaginary_2", "real_3", "imaginary_3"]
+writes = { name = "eighth_disc", scale = 0.125, format = "rgba32f" }
+
+[[kind.passes]]
+name = "finish"
+wgsl = "finish.wgsl"
+reach = { param = "radius", times = 1.2, render_px = 32 }
+reads = ["lit", "coverage", "half_disc", "quarter_disc", "eighth_disc"]
+writes = { name = "out", format = "rgba32f" }
+
+[[params]]
+key = "radius"
+label = "Radius"
+kind = { float = { default = 0.0, min = 0.0, max = 200.0, unit = "source_pixels" } }
+
+[[params]]
+key = "highlights"
+label = "Highlights"
+kind = { float = { default = 0.0, min = 0.0, max = 100.0, unit = "strength" } }

@@ -9,8 +9,28 @@ category = "effects"
 identity = "at_defaults"
 
 [kind]
-type = "pixel"
-wgsl = "shader.wgsl"
+type = "filter"
+output = "out"
+
+[[kind.passes]]
+name = "cover"
+wgsl = "cover.wgsl"
+reads = ["coverage"]
+writes = { name = "covered", format = "rgba32f" }
+
+[[kind.passes]]
+name = "soften_h"
+wgsl = "soften_h.wgsl"
+reach = { param = "size", times = 1.3, render_px = 2, along = "x" }
+reads = ["covered"]
+writes = { name = "h", format = "rgba32f" }
+
+[[kind.passes]]
+name = "develop"
+wgsl = "develop.wgsl"
+reach = { param = "size", times = 1.3, render_px = 2, along = "y" }
+reads = ["h"]
+writes = { name = "out", format = "rgba32f" }
 
 [[params]]
 key = "amount"
@@ -21,3 +41,8 @@ kind = { float = { default = 0.0, min = 0.0, max = 100.0, unit = "strength" } }
 key = "size"
 label = "Size"
 kind = { float = { default = 1.5, min = 0.5, max = 10.0, unit = "source_pixels" } }
+
+[[params]]
+key = "color"
+label = "Color"
+kind = { float = { default = 0.0, min = 0.0, max = 100.0, unit = "strength" } }

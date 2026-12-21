@@ -8,8 +8,34 @@ category = "color"
 identity = "at_defaults"
 
 [kind]
-type = "pixel"
-wgsl = "shader.wgsl"
+type = "filter"
+output = "out"
+
+[[kind.passes]]
+name = "guide_down"
+wgsl = "guide_down.wgsl"
+writes = { name = "guide", scale = 0.25, format = "rgba16f" }
+
+[[kind.passes]]
+name = "guide_h"
+wgsl = "guide_h.wgsl"
+reach = { source_px = 12, render_px = 2, along = "x" }
+reads = ["guide"]
+writes = { name = "guide_across", scale = 0.25, format = "rgba16f" }
+
+[[kind.passes]]
+name = "guide_v"
+wgsl = "guide_v.wgsl"
+reach = { source_px = 12, render_px = 2, along = "y" }
+reads = ["guide_across"]
+writes = { name = "guide_smooth", scale = 0.25, format = "rgba16f" }
+
+[[kind.passes]]
+name = "adjust"
+wgsl = "adjust.wgsl"
+reach = { render_px = 8 }
+reads = ["guide_smooth"]
+writes = { name = "out", format = "rgba32f" }
 
 [[params]]
 key = "bands"

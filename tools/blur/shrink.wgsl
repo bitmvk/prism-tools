@@ -1,12 +1,8 @@
-#include "gaussian.wgsl"
+#include "shared/covered_light.wgsl"
+#include "shrinking.wgsl"
 
-fn run(ctx: PassCtx, p: Params) -> vec4f {
-    if (blurs_at_full_size(p)) { return vec4f(0.0); }
-    var acc = vec3f(0.0);
-    for (var y = 0; y < SHRINK; y++) {
-        for (var x = 0; x < SHRINK; x++) {
-            acc += core_load(core_input, ctx.px * SHRINK + vec2i(x, y)).rgb;
-        }
-    }
-    return vec4f(acc / f32(SHRINK * SHRINK), 1.0);
+fn run(ctx: PassCtx, p: Params, coverage: texture_2d<f32>) -> vec4f {
+    let times = times_smaller(ctx.size);
+    if (times != times_smaller_for(p.radius)) { return vec4f(0.0); }
+    return shrunk_covered_light(core_input, coverage, ctx.px, times);
 }

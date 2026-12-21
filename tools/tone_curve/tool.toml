@@ -55,3 +55,8 @@ kind = { curve = { periodic = true, default = { points = [{ x = 0.0, y = 0.5 }, 
 key = "hue_lum"
 label = "Hue vs Lum"
 kind = { curve = { periodic = true, default = { points = [{ x = 0.0, y = 0.5 }, { x = 1.0, y = 0.5 }] } } }
+
+[[params]]
+key = "color_mode"
+label = "Color Mode"
+kind = { enum = { default = "film_like", options = [{ key = "film_like", label = "Film-like" }, { key = "luminance", label = "Luminance" }, { key = "per_channel", label = "Per-channel" }] } }

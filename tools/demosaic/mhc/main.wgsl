@@ -1,37 +1,31 @@
-var<private> center: vec2i;
-var<private> dims_i: vec2i;
+#include "shared/mosaic.wgsl"
 
-fn l(dx: i32, dy: i32) -> f32 {
-    return textureLoad(core_input, clamp(center + vec2i(dx, dy), vec2i(0), dims_i - 1), 0).r;
-}
+const RED: u32 = 0u;
+const GREEN: u32 = 1u;
 
-@compute @workgroup_size(8, 8)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-    let dims = textureDimensions(core_out);
-    if (id.x >= dims.x || id.y >= dims.y) { return; }
-    center = vec2i(id.xy);
-    dims_i = vec2i(dims);
-    let c = core_cfa(center);
-    let v = l(0, 0);
-    let h = l(-1, 0) + l(1, 0);
-    let vv = l(0, -1) + l(0, 1);
-    let hfar = l(-2, 0) + l(2, 0);
-    let vfar = l(0, -2) + l(0, 2);
-    let diag = l(-1, -1) + l(1, -1) + l(-1, 1) + l(1, 1);
-    var rgb = vec3f(0.0);
-    if (c == 1u) {
-        let along_h = (5.0 * v + 4.0 * h - hfar - diag + 0.5 * vfar) / 8.0;
-        let along_v = (5.0 * v + 4.0 * vv - vfar - diag + 0.5 * hfar) / 8.0;
-        let hc = core_cfa(center + vec2i(1, 0));
-        rgb.g = v;
-        if (hc == 0u) { rgb.r = along_h; rgb.b = along_v; } else { rgb.b = along_h; rgb.r = along_v; }
+fn run(ctx: PassCtx, p: Params) -> vec4f {
+    let px = ctx.px;
+    let here = stabilised_site(px);
+    let left_right = stabilised_site(px - vec2i(1, 0)) + stabilised_site(px + vec2i(1, 0));
+    let above_below = stabilised_site(px - vec2i(0, 1)) + stabilised_site(px + vec2i(0, 1));
+    let far_left_right = stabilised_site(px - vec2i(2, 0)) + stabilised_site(px + vec2i(2, 0));
+    let far_above_below = stabilised_site(px - vec2i(0, 2)) + stabilised_site(px + vec2i(0, 2));
+    let diagonal = stabilised_site(px + vec2i(-1, -1)) + stabilised_site(px + vec2i(1, -1))
+        + stabilised_site(px + vec2i(-1, 1)) + stabilised_site(px + vec2i(1, 1));
+    let color = core_cfa(px);
+    var rgb = vec3f(here);
+    if (color == GREEN) {
+        let along_row = (5.0 * here + 4.0 * left_right - far_left_right - diagonal + 0.5 * far_above_below) / 8.0;
+        let along_column = (5.0 * here + 4.0 * above_below - far_above_below - diagonal + 0.5 * far_left_right) / 8.0;
+        if (core_cfa(px + vec2i(1, 0)) == RED) {
+            rgb = vec3f(along_row, here, along_column);
+        } else {
+            rgb = vec3f(along_column, here, along_row);
+        }
     } else {
-        let cross = vv + h;
-        let far = vfar + hfar;
-        let g = (4.0 * v + 2.0 * cross - far) / 8.0;
-        let other = (6.0 * v + 2.0 * diag - 1.5 * far) / 8.0;
-        rgb.g = g;
-        if (c == 0u) { rgb.r = v; rgb.b = other; } else { rgb.b = v; rgb.r = other; }
+        let far = far_left_right + far_above_below;
+        rgb.g = (4.0 * here + 2.0 * (left_right + above_below) - far) / 8.0;
+        rgb[2u - color] = (6.0 * here + 2.0 * diagonal - 1.5 * far) / 8.0;
     }
-    textureStore(core_out, center, vec4f(max(rgb, vec3f(0.0)), 1.0));
+    return with_the_measured_sample(signed_square(rgb), px);
 }

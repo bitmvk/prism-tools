@@ -1,5 +1,5 @@
-#include "shared/clarity.wgsl"
+#include "shared/edge_aware_base.wgsl"
 
-fn run(ctx: PassCtx, p: Params, s2: texture_2d<f32>) -> vec4f {
-    return clarity_downsample(s2, ctx.size, vec2u(ctx.px));
+fn run(ctx: PassCtx, p: Params, textured: texture_2d<f32>) -> f32 {
+    return base_mean_light_ev(textured, ctx.px);
 }

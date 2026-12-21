@@ -13,4 +13,4 @@ wgsl = "shader.wgsl"
 [[params]]
 key = "range"
 label = "Range"
-kind = { range = { default = { lo = 0.25, hi = 0.75, feather = 0.1 }, picker = true } }
+kind = { range = { default = { lo = 0.25, hi = 0.75, feather = 0.1 }, max = 2.218784, picker = true } }

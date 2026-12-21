@@ -1,0 +1,40 @@
+package = 7
+id = "bitmvk.monochrome"
+version = 1
+name = "Monochrome"
+icon = "icon.svg"
+category = "color"
+
+[kind]
+type = "pixel"
+wgsl = "shader.wgsl"
+
+[[params]]
+key = "red"
+label = "Reds"
+kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "yellow"
+label = "Yellows"
+kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "green"
+label = "Greens"
+kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "cyan"
+label = "Cyans"
+kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "blue"
+label = "Blues"
+kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "magenta"
+label = "Magentas"
+kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } }

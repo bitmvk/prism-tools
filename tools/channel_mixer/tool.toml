@@ -15,3 +15,18 @@ wgsl = "shader.wgsl"
 key = "matrix"
 label = "Matrix"
 kind = { matrix3 = {} }
+
+[[params]]
+key = "keep_neutrals"
+label = "Keep Neutrals"
+kind = { bool = { default = true } }
+
+[[params]]
+key = "preserve_luminance"
+label = "Preserve Luminance"
+kind = { bool = { default = false } }
+
+[[params]]
+key = "limit_to_gamut"
+label = "Limit to Gamut"
+kind = { bool = { default = true } }
