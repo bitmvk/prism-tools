@@ -20,24 +20,27 @@ fn noise_variance(pixel_noise: vec3f, level: i32) -> vec3f {
     return max(at_least_the_luma * CORRELATED_NOISE_VARIANCE_ALLOWANCE, vec3f(SMALLEST_ENERGY));
 }
 
-fn kept_share(energy_over_noise: f32, strength: f32, p: Params) -> f32 {
+fn detail_exponent(p: Params) -> f32 {
+    return exp2(1.0 - p.detail / DETAIL_PER_HALVED_EXPONENT);
+}
+
+fn kept_share(energy_over_noise: f32, strength: f32, detail_exponent: f32) -> f32 {
     let threshold = FULL_STRENGTH_THRESHOLD * strength / FULL_STRENGTH;
     let wiener = max(1.0 - threshold / max(energy_over_noise, SMALLEST_ENERGY), 0.0);
-    return pow(wiener, exp2(1.0 - p.detail / DETAIL_PER_HALVED_EXPONENT));
+    return pow(wiener, detail_exponent);
 }
 
 fn with_noise_of_level(
-    removed_so_far: vec4f, level: i32, px: vec2i, p: Params,
-    finer: texture_2d<f32>, smoother: texture_2d<f32>, energy: texture_2d<f32>, pixel_noise: texture_2d<f32>
+    removed_so_far: vec4f, level: i32, px: vec2i, p: Params, detail_exponent: f32,
+    finer: texture_2d<f32>, smoother: texture_2d<f32>, local_energy: vec3f, pixel_noise: vec3f
 ) -> vec4f {
-    let variance = noise_variance(textureLoad(pixel_noise, px, 0).xyz, level);
-    let local_energy = textureLoad(energy, px, 0).xyz;
+    let variance = noise_variance(pixel_noise, level);
     let over_noise = local_energy / variance;
     let color_evidence = (over_noise.y + over_noise.z) * 0.5
         + COLOR_EVIDENCE_PER_LUMA_EDGE_ENERGY * max(over_noise.x - 1.0, 0.0);
     let kept = vec3f(
-        kept_share(over_noise.x, p.luminance, p),
-        vec2f(kept_share(color_evidence, p.color, p)));
+        kept_share(over_noise.x, p.luminance, detail_exponent),
+        vec2f(kept_share(color_evidence, p.color, detail_exponent)));
     let removed = band_at(finer, smoother, px) * (1.0 - kept);
     let removed_variance = dot(min(local_energy, variance), 1.0 - kept * kept) / 3.0;
     return removed_so_far + vec4f(removed, removed_variance);

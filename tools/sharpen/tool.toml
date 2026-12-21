@@ -16,12 +16,14 @@ output = "out"
 name = "base_h"
 wgsl = "base_h.wgsl"
 reach = { param = "radius", times = 3.0, render_px = 1, along = "x" }
+raw = "every_texel"
 writes = { name = "across", format = "r32f" }
 
 [[kind.passes]]
 name = "base_v"
 wgsl = "base_v.wgsl"
 reach = { param = "radius", times = 3.0, render_px = 1, along = "y" }
+raw = "every_texel"
 reads = ["across"]
 writes = { name = "levels", format = "rgba32f" }
 

@@ -10,23 +10,34 @@ struct Estimate {
     error_variance: f32,
 }
 
+struct Moments {
+    trend_sum: f32,
+    trend_squares: f32,
+    noise_squares: f32,
+}
+
+fn with_site(m: Moments, site: vec4f, axis: i32) -> Moments {
+    let smooth_difference = site[axis];
+    let noise = site[axis + 2] - smooth_difference;
+    return Moments(
+        m.trend_sum + smooth_difference,
+        m.trend_squares + smooth_difference * smooth_difference,
+        m.noise_squares + noise * noise,
+    );
+}
+
 fn least_squares_along(px: vec2i, step: vec2i, axis: i32, trend: texture_2d<f32>) -> Estimate {
-    var trend_sum = 0.0;
-    var trend_squares = 0.0;
-    var noise_squares = 0.0;
-    for (var i = -SIDE; i <= SIDE; i++) {
-        let site = mirrored_load(trend, px + i * step);
-        let smooth_difference = site[axis];
-        let noise = site[axis + 2] - smooth_difference;
-        trend_sum += smooth_difference;
-        trend_squares += smooth_difference * smooth_difference;
-        noise_squares += noise * noise;
+    let own = textureLoad(trend, px, 0);
+    var moments = with_site(Moments(0.0, 0.0, 0.0), own, axis);
+    for (var i = 1; i <= SIDE; i++) {
+        moments = with_site(moments, mirrored_load(trend, px - i * step), axis);
+        moments = with_site(moments, mirrored_load(trend, px + i * step), axis);
     }
-    let mean = trend_sum / WINDOW;
-    let signal_variance = max(trend_squares / WINDOW - mean * mean, 0.0);
-    let noise_variance = noise_squares / WINDOW + SMALLEST_VARIANCE;
+    let mean = moments.trend_sum / WINDOW;
+    let signal_variance = max(moments.trend_squares / WINDOW - mean * mean, 0.0);
+    let noise_variance = moments.noise_squares / WINDOW + SMALLEST_VARIANCE;
     let gain = signal_variance / (signal_variance + noise_variance);
-    let observed = textureLoad(trend, px, 0)[axis + 2];
+    let observed = own[axis + 2];
     return Estimate(mean + gain * (observed - mean), gain * noise_variance + SMALLEST_VARIANCE);
 }
 

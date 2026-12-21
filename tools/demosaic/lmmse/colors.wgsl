@@ -22,5 +22,5 @@ fn run(ctx: PassCtx, p: Params, green_minus_own: texture_2d<f32>) -> vec4f {
         let rising = mean_difference(px, vec2i(1, -1), vec2i(-1, 1), green_minus_own);
         rgb[2u - color] = rgb.g - (falling + rising) * 0.5;
     }
-    return with_the_measured_sample(signed_square(rgb), px);
+    return with_the_measured_sample(signed_square(rgb), px, color);
 }

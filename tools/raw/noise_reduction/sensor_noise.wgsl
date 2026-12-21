@@ -9,8 +9,8 @@ struct Stabiliser {
     read_deviation: f32,
 }
 
-fn stabiliser_of_site(px: vec2i) -> Stabiliser {
-    let noise = core_raw_noise(core_cfa(px));
+fn stabiliser_of_color(color: u32) -> Stabiliser {
+    let noise = core_raw_noise(color);
     let shadow_floor = noise.shot_gain * SHADOW_LIGHT_BELOW_WHICH_SHOT_NOISE_STOPS_FALLING;
     let read_variance = max(noise.read_variance, max(shadow_floor, SMALLEST_VARIANCE));
     return Stabiliser(max(noise.shot_gain, 0.0), sqrt(read_variance));

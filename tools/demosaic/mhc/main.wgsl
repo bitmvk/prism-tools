@@ -27,5 +27,5 @@ fn run(ctx: PassCtx, p: Params) -> vec4f {
         rgb.g = (4.0 * here + 2.0 * (left_right + above_below) - far) / 8.0;
         rgb[2u - color] = (6.0 * here + 2.0 * diagonal - 1.5 * far) / 8.0;
     }
-    return with_the_measured_sample(signed_square(rgb), px);
+    return with_the_measured_sample(signed_square(rgb), px, color);
 }

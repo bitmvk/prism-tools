@@ -80,18 +80,6 @@ reads = ["flatness"]
 writes = { name = "pixel_noise", format = "rgba32f" }
 
 [[kind.passes]]
-name = "shrink_1"
-wgsl = "levels/shrink_1.wgsl"
-reads = ["smooth_0", "smooth_1", "energy_1", "pixel_noise"]
-writes = { name = "removed_1", format = "rgba32f" }
-
-[[kind.passes]]
-name = "shrink_2"
-wgsl = "levels/shrink_2.wgsl"
-reads = ["smooth_1", "smooth_2", "energy_2", "pixel_noise", "removed_1"]
-writes = { name = "removed_2", format = "rgba32f" }
-
-[[kind.passes]]
 name = "row_3"
 wgsl = "levels/row_3.wgsl"
 reach = { render_px = 8, along = "x" }
@@ -104,19 +92,6 @@ wgsl = "levels/column_3.wgsl"
 reach = { render_px = 8, along = "y" }
 reads = ["half_smooth_3"]
 writes = { name = "smooth_3", format = "rgba32f" }
-
-[[kind.passes]]
-name = "energy_3"
-wgsl = "levels/energy_3.wgsl"
-reach = { render_px = 4 }
-reads = ["smooth_2", "smooth_3"]
-writes = { name = "energy_3", format = "rgba32f" }
-
-[[kind.passes]]
-name = "shrink_3"
-wgsl = "levels/shrink_3.wgsl"
-reads = ["smooth_2", "smooth_3", "energy_3", "pixel_noise", "removed_2"]
-writes = { name = "removed_3", format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_4"
@@ -133,22 +108,10 @@ reads = ["half_smooth_4"]
 writes = { name = "smooth_4", format = "rgba32f" }
 
 [[kind.passes]]
-name = "energy_4"
-wgsl = "levels/energy_4.wgsl"
+name = "shrink_and_restore"
+wgsl = "shrink_and_restore.wgsl"
 reach = { render_px = 8 }
-reads = ["smooth_3", "smooth_4"]
-writes = { name = "energy_4", format = "rgba32f" }
-
-[[kind.passes]]
-name = "shrink_4"
-wgsl = "levels/shrink_4.wgsl"
-reads = ["smooth_3", "smooth_4", "energy_4", "pixel_noise", "removed_3"]
-writes = { name = "removed_4", format = "rgba32f" }
-
-[[kind.passes]]
-name = "restore"
-wgsl = "restore.wgsl"
-reads = ["removed_4"]
+reads = ["smooth_0", "smooth_1", "smooth_2", "smooth_3", "smooth_4", "energy_1", "energy_2", "pixel_noise"]
 writes = { name = "out", format = "rgba32f" }
 
 [[params]]

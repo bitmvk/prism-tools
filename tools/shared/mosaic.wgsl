@@ -6,6 +6,7 @@ fn mirrored_index(i: i32, count: i32) -> i32 {
 
 fn mirrored_keeping_cfa_parity(px: vec2i, t: texture_2d<f32>) -> vec2i {
     let size = vec2i(textureDimensions(t));
+    if (all(px >= vec2i(0)) && all(px < size)) { return px; }
     return vec2i(mirrored_index(px.x, size.x), mirrored_index(px.y, size.y));
 }
 
@@ -25,8 +26,8 @@ fn stabilised_site(px: vec2i) -> f32 {
     return signed_sqrt(mirrored_load(core_input, px).r);
 }
 
-fn with_the_measured_sample(rgb: vec3f, px: vec2i) -> vec4f {
+fn with_the_measured_sample(rgb: vec3f, px: vec2i, color: u32) -> vec4f {
     var kept = rgb;
-    kept[core_cfa(px)] = textureLoad(core_input, px, 0).r;
+    kept[color] = textureLoad(core_input, px, 0).r;
     return vec4f(kept, 1.0);
 }
