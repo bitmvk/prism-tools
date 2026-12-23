@@ -128,9 +128,9 @@ pixel belongs to is read from the surface around it, so darkening a sky does not
 A wheel's luminance is at most 1.25 stops either way, and no combination makes a brighter tone
 darker than a darker one. Tints fade out toward black, so black stays black.
 
-With a harmony on, only Highlights chooses an angle: turning it turns Shadows and Midtones too,
-and those two change in saturation and luminance alone. Keep my angles holds whatever angles are
-between the wheels already. Global never takes part.
+With a harmony on, the three tones share one angle, set by the handle on the rim of the wheel, and
+each changes in saturation and luminance alone. Keep my angles holds whatever angles are between
+the tones already: turning Highlights turns the other two. Global never takes part.
 
 | Harmony | Shadows, Midtones from Highlights |
 |---|---|

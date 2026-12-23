@@ -37,11 +37,11 @@ label = "Harmony"
 kind = { enum = { default = "free", options = [
     { key = "free", label = "Free" },
     { key = "keep_angles", label = "Keep my angles" },
-    { key = "monochromatic", label = "Monochromatic" },
-    { key = "analogous", label = "Analogous" },
-    { key = "complementary", label = "Complementary" },
-    { key = "split_complementary", label = "Split complementary" },
-    { key = "triadic", label = "Triadic" },
+    { key = "monochromatic", label = "Monochromatic", one_wheel = ["shadows", "midtones", "highlights"] },
+    { key = "analogous", label = "Analogous", one_wheel = ["shadows", "midtones", "highlights"] },
+    { key = "complementary", label = "Complementary", one_wheel = ["shadows", "midtones", "highlights"] },
+    { key = "split_complementary", label = "Split complementary", one_wheel = ["shadows", "midtones", "highlights"] },
+    { key = "triadic", label = "Triadic", one_wheel = ["shadows", "midtones", "highlights"] },
 ] } }
 
 [[params]]
