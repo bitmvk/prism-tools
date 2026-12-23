@@ -1,5 +1,8 @@
 --!strict
-type Params = { mode: "as_shot" | "custom", temperature: number, tint: number }
+type Light = "daylight" | "cloudy" | "shade" | "tungsten" | "fluorescent" | "led" | "flash"
+type Mode = "as_shot" | "custom" | Light
+type White = { temperature: number, tint: number }
+type Params = { mode: Mode, temperature: number, tint: number }
 
 local f32 = prism.f32
 local hooks: Hooks<Params> = {}
@@ -23,28 +26,65 @@ local function custom_starts_from_the_as_shot_white_so_the_photo_does_not_change
 	return { temperature = temperature, tint = tint }
 end
 
+local WHITE_OF_LIGHT: { [Light]: White } = table.freeze({
+	daylight = { temperature = 5500, tint = 10 },
+	cloudy = { temperature = 6500, tint = 10 },
+	shade = { temperature = 7500, tint = 10 },
+	tungsten = { temperature = 2850, tint = 0 },
+	fluorescent = { temperature = 3800, tint = 21 },
+	led = { temperature = 4000, tint = 10 },
+	flash = { temperature = 5500, tint = 0 },
+})
+local MIRED = 1e6
+
+local function mired_from_daylight(light: White): number
+	return MIRED / light.temperature - MIRED / WHITE_OF_LIGHT.daylight.temperature
+end
+
+local function as_far_from_neutral_as_the_light_is_from_daylight(light: White): Writes
+	return {
+		temperature = prism.clamped("temperature", MIRED / (MIRED / NEUTRAL_TEMPERATURE + mired_from_daylight(light))),
+		tint = light.tint - WHITE_OF_LIGHT.daylight.tint,
+	}
+end
+
+local function white_of(light: White, ctx: Ctx): Writes
+	if ctx.as_shot then
+		return { temperature = light.temperature, tint = light.tint }
+	end
+	return as_far_from_neutral_as_the_light_is_from_daylight(light)
+end
+
 local function moving_temp_or_tint(p: Params, ctx: Ctx, moved: string): Writes?
-	local custom = p.mode == "custom"
+	local at_as_shot = p.mode == "as_shot"
 	local temperature, tint = white_custom_adapts_from(ctx)
-	local next_temperature = if custom or moved == "temperature" then p.temperature or NEUTRAL_TEMPERATURE else temperature
-	local next_tint = if custom or moved == "tint" then p.tint or NO_TINT else tint
+	local next_temperature = if at_as_shot and moved ~= "temperature" then temperature else p.temperature or NEUTRAL_TEMPERATURE
+	local next_tint = if at_as_shot and moved ~= "tint" then tint else p.tint or NO_TINT
 	local back_at_the_as_shot_white = next_temperature == temperature and next_tint == tint
 	if back_at_the_as_shot_white then
 		local writes = as_shot_saves_nothing_photo_specific()
 		writes.mode = "as_shot"
 		return writes
-	elseif custom then
+	elseif p.mode == "custom" then
 		return nil
 	end
 	return { mode = "custom", temperature = next_temperature, tint = next_tint }
 end
 
-function hooks.on_change(p: Params, ctx: Ctx, path: string): Writes?
-	if path == "mode" then
-		if p.mode == "custom" then
-			return custom_starts_from_the_as_shot_white_so_the_photo_does_not_change(ctx)
-		end
+local function choosing_a_mode(mode: Mode, ctx: Ctx, was: Mode?): Writes?
+	if mode == "as_shot" then
 		return as_shot_saves_nothing_photo_specific()
+	elseif mode ~= "custom" then
+		return white_of(WHITE_OF_LIGHT[mode], ctx)
+	elseif was and was ~= "as_shot" then
+		return nil
+	end
+	return custom_starts_from_the_as_shot_white_so_the_photo_does_not_change(ctx)
+end
+
+function hooks.on_change(p: Params, ctx: Ctx, path: string, was: any?): Writes?
+	if path == "mode" then
+		return choosing_a_mode(p.mode, ctx, was)
 	elseif path == "temperature" or path == "tint" then
 		return moving_temp_or_tint(p, ctx, path)
 	end

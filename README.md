@@ -95,11 +95,11 @@ contrast. Black Point and White Point are percentages of perceived brightness.
 
 | Slider | What it does |
 |---|---|
-| Texture | Contrast of fine structure |
-| Clarity | Contrast of midtone structure, without halos along strong edges |
-| Dehaze | Removes haze, at most four times the contrast; below 0 adds haze |
-| Vibrance | Lifts muted colours more than vivid ones, and skin tones least |
 | Saturation | Scales every colour alike |
+| Vibrance | Lifts muted colours more than vivid ones, and skin tones least |
+| Clarity | Contrast of midtone structure, without halos along strong edges |
+| Texture | Contrast of fine structure |
+| Dehaze | Removes haze, at most four times the contrast; below 0 adds haze |
 
 ## Tone Curve (Light)
 
@@ -115,6 +115,15 @@ and greys are left alone at any brightness. Hue moves a band at most 45% of the 
 one, so no two hues ever swap. Luminance is a change of exposure, two stops at the ends. The band a
 pixel belongs to is read from the surface around it, so darkening a sky does not make it noisy.
 
+The picked color is a ninth band around any color taken from the photo, a grey too. It turns that
+color by up to half a circle, on top of what the eight bands do.
+
+| Slider | What it does |
+|---|---|
+| Hue, Saturation, Luminance | Change the picked color |
+| Tolerance | How far from the picked color a color may be and still change |
+| Feather | How much of that reach fades out; 0 is a hard border |
+
 ## Color Grading (Color)
 
 | Control | What it does |
@@ -122,8 +131,8 @@ pixel belongs to is read from the surface around it, so darkening a sky does not
 | Shadows, Midtones, Highlights | Tint and expose the tones 1.5 stops below middle grey, around it, and 1.5 stops above |
 | Global | Tints and exposes every tone alike |
 | Harmony | Sets the angles of the Shadows and Midtones tints from the Highlights tint |
-| Blending | How far the three zones reach into each other |
-| Balance | Moves the zones toward the shadows or the highlights |
+| Shadow balance, Highlight balance | Move the border between shadows and midtones, and the one between midtones and highlights, toward brighter tones |
+| Shadow blending, Highlight blending | How far the tones on both sides reach over that border |
 
 A wheel's luminance is at most 1.25 stops either way, and no combination makes a brighter tone
 darker than a darker one. Tints fade out toward black, so black stays black.
@@ -163,6 +172,22 @@ Moves the photo's hues into the zones of a color harmony. Lightness stays as it 
 
 A hue goes to the zone beside it, so neighbouring hues stay neighbours. Colors halfway between two
 zones could go either way: they stay near their hue and lose up to half their saturation.
+
+## White Balance (Color)
+
+As Shot keeps the white the camera recorded. Every light below sets Temp and Tint to its own
+values. On a photo without a recorded white a light warms or cools the photo by as far as it is
+from daylight. Moving Temp or Tint makes the mode Custom.
+
+| Light | Temp | Tint |
+|---|---|---|
+| Daylight | 5500 K | 10 |
+| Cloudy | 6500 K | 10 |
+| Shade | 7500 K | 10 |
+| Tungsten | 2850 K | 0 |
+| Fluorescent | 3800 K | 21 |
+| LED | 4000 K | 10 |
+| Flash | 5500 K | 0 |
 
 ## Channel Mixer (Color)
 

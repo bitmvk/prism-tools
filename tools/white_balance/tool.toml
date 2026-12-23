@@ -19,7 +19,27 @@ wgsl = "shader.wgsl"
 key = "mode"
 label = "White Balance"
 hidden = true
-kind = { enum = { default = "as_shot", options = [{ key = "as_shot", label = "As Shot" }, { key = "custom", label = "Custom" }] } }
+kind = { enum = { default = "as_shot", options = [
+    { key = "as_shot", label = "As Shot" },
+    { key = "daylight", label = "Daylight" },
+    { key = "cloudy", label = "Cloudy" },
+    { key = "shade", label = "Shade" },
+    { key = "tungsten", label = "Tungsten" },
+    { key = "fluorescent", label = "Fluorescent" },
+    { key = "led", label = "LED" },
+    { key = "flash", label = "Flash" },
+    { key = "custom", label = "Custom" },
+], icons = [
+    "as_shot.svg",
+    "daylight.svg",
+    "cloudy.svg",
+    "shade.svg",
+    "tungsten.svg",
+    "fluorescent.svg",
+    "led.svg",
+    "flash.svg",
+    "custom.svg",
+] } }
 
 [[params]]
 key = "temperature"

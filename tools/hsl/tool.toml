@@ -45,3 +45,15 @@ kind = { list = { default_len = 8, item = { struct = { fields = [
     { key = "sat", label = "Saturation", kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } } },
     { key = "lum", label = "Luminance", kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } } },
 ] } } } }
+
+[[params]]
+key = "picked"
+label = "Picked color"
+kind = { struct = { fields = [
+    { key = "color", label = "Color", kind = { color = { default = [0.5, 0.2, 0.1], picker = true } } },
+    { key = "hue", label = "Hue", kind = { float = { default = 0.0, min = -180.0, max = 180.0, unit = "degrees" } } },
+    { key = "sat", label = "Saturation", kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } } },
+    { key = "lum", label = "Luminance", kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } } },
+    { key = "tolerance", label = "Tolerance", kind = { float = { default = 15.0, min = 1.0, max = 100.0, unit = "strength" } } },
+    { key = "feather", label = "Feather", kind = { float = { default = 50.0, min = 0.0, max = 100.0, unit = "strength" } } },
+] } }

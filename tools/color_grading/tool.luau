@@ -115,10 +115,26 @@ local function v3_wheels_stay_free_of_each_other(p: any): Writes?
 	return if p.harmony == nil then { harmony = "free" } else nil
 end
 
+local V4_BALANCE_TO_A_BORDERS_BALANCE = -2
+
+local function v4_shared_balance_and_blending_become_one_of_each_per_border(p: any): Writes
+	local balance = f32((p.balance or 0) * V4_BALANCE_TO_A_BORDERS_BALANCE)
+	local blending = p.blending or 50
+	return {
+		shadow_balance = prism.clamped("shadow_balance", balance),
+		shadow_blending = blending,
+		highlight_balance = prism.clamped("highlight_balance", balance),
+		highlight_blending = blending,
+		balance = prism.default,
+		blending = prism.default,
+	}
+end
+
 hooks.migrate = {
 	[1] = v1_wheel_tint_angles_become_wheel_hues,
 	[2] = v2_gains_the_global_wheel_at_its_default,
 	[3] = v3_wheels_stay_free_of_each_other,
+	[4] = v4_shared_balance_and_blending_become_one_of_each_per_border,
 }
 
 local TONES_THAT_FOLLOW_HIGHLIGHTS: { Tone } = table.freeze({ "shadows", "midtones" })

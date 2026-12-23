@@ -1,6 +1,6 @@
 package = 7
 id = "bitmvk.color_grading"
-version = 4
+version = 5
 name = "Color Grading"
 icon = "icon.svg"
 category = "color"
@@ -45,11 +45,21 @@ kind = { enum = { default = "free", options = [
 ] } }
 
 [[params]]
-key = "balance"
-label = "Balance"
+key = "shadow_balance"
+label = "Shadow balance"
 kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } }
 
 [[params]]
-key = "blending"
-label = "Blending"
+key = "shadow_blending"
+label = "Shadow blending"
+kind = { float = { default = 50.0, min = 0.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "highlight_balance"
+label = "Highlight balance"
+kind = { float = { default = 0.0, min = -100.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "highlight_blending"
+label = "Highlight blending"
 kind = { float = { default = 50.0, min = 0.0, max = 100.0, unit = "strength" } }
