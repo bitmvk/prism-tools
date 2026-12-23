@@ -1,6 +1,6 @@
 package = 7
 id = "bitmvk.color_grading"
-version = 3
+version = 4
 name = "Color Grading"
 icon = "icon.svg"
 category = "color"
@@ -30,6 +30,19 @@ kind = { wheel = {} }
 key = "global"
 label = "Global"
 kind = { wheel = {} }
+
+[[params]]
+key = "harmony"
+label = "Harmony"
+kind = { enum = { default = "free", options = [
+    { key = "free", label = "Free" },
+    { key = "keep_angles", label = "Keep my angles" },
+    { key = "monochromatic", label = "Monochromatic" },
+    { key = "analogous", label = "Analogous" },
+    { key = "complementary", label = "Complementary" },
+    { key = "split_complementary", label = "Split complementary" },
+    { key = "triadic", label = "Triadic" },
+] } }
 
 [[params]]
 key = "balance"

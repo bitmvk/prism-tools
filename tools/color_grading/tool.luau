@@ -1,6 +1,18 @@
 --!strict
 local f32 = prism.f32
-local hooks: Hooks<any> = {}
+type Tone = "shadows" | "midtones"
+type AnglesFromHighlights = { [Tone]: number }
+type Harmony =
+	"free"
+	| "keep_angles"
+	| "monochromatic"
+	| "analogous"
+	| "complementary"
+	| "split_complementary"
+	| "triadic"
+type Params = { harmony: Harmony, shadows: vector, midtones: vector, highlights: vector, global: vector }
+
+local hooks: Hooks<Params> = {}
 
 local DEGREES_PER_SECTOR = 60
 local RED_PEAK, GREEN_PEAK, BLUE_PEAK = 0, 120, 240
@@ -99,9 +111,58 @@ local function v2_gains_the_global_wheel_at_its_default(p: any): Writes?
 	return if p.global == nil then { global = vector.create(0, 0, 0) } else nil
 end
 
+local function v3_wheels_stay_free_of_each_other(p: any): Writes?
+	return if p.harmony == nil then { harmony = "free" } else nil
+end
+
 hooks.migrate = {
 	[1] = v1_wheel_tint_angles_become_wheel_hues,
 	[2] = v2_gains_the_global_wheel_at_its_default,
+	[3] = v3_wheels_stay_free_of_each_other,
 }
+
+local TONES_THAT_FOLLOW_HIGHLIGHTS: { Tone } = table.freeze({ "shadows", "midtones" })
+local ANGLES_FROM_HIGHLIGHTS: { [Harmony]: AnglesFromHighlights } = table.freeze({
+	monochromatic = { shadows = 0, midtones = 0 },
+	analogous = { shadows = -60, midtones = -30 },
+	complementary = { shadows = 180, midtones = 0 },
+	split_complementary = { shadows = 210, midtones = 150 },
+	triadic = { shadows = 240, midtones = 120 },
+})
+
+local function turned_to(wheel: vector, hue: number): vector
+	return vector.create(modulo_into_0_to(f32(hue), 360), wheel.y, wheel.z)
+end
+
+local function tones_at_the_angles_of(p: Params, from_highlights: AnglesFromHighlights): Writes
+	local writes: Writes = {}
+	for _, tone in TONES_THAT_FOLLOW_HIGHLIGHTS do
+		writes[tone] = turned_to(p[tone], p.highlights.x + from_highlights[tone])
+	end
+	return writes
+end
+
+local function tones_turned_as_far_as_highlights(p: Params, highlights_were: vector): Writes
+	local writes: Writes = {}
+	for _, tone in TONES_THAT_FOLLOW_HIGHLIGHTS do
+		writes[tone] = turned_to(p[tone], p[tone].x + p.highlights.x - highlights_were.x)
+	end
+	return writes
+end
+
+function hooks.on_change(p: Params, _ctx: Ctx, path: string, was: any?): Writes?
+	if p.harmony == "free" then
+		return nil
+	end
+	local from_highlights = ANGLES_FROM_HIGHLIGHTS[p.harmony]
+	if (path == "harmony" or path == "highlights") and from_highlights then
+		return tones_at_the_angles_of(p, from_highlights)
+	elseif path == "highlights" and was then
+		return tones_turned_as_far_as_highlights(p, was)
+	elseif (path == "shadows" or path == "midtones") and was then
+		return { [path] = turned_to(p[path], was.x) }
+	end
+	return nil
+end
 
 return hooks

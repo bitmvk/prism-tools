@@ -121,11 +121,24 @@ pixel belongs to is read from the surface around it, so darkening a sky does not
 |---|---|
 | Shadows, Midtones, Highlights | Tint and expose the tones 1.5 stops below middle grey, around it, and 1.5 stops above |
 | Global | Tints and exposes every tone alike |
+| Harmony | Sets the angles of the Shadows and Midtones tints from the Highlights tint |
 | Blending | How far the three zones reach into each other |
 | Balance | Moves the zones toward the shadows or the highlights |
 
 A wheel's luminance is at most 1.25 stops either way, and no combination makes a brighter tone
 darker than a darker one. Tints fade out toward black, so black stays black.
+
+With a harmony on, only Highlights chooses an angle: turning it turns Shadows and Midtones too,
+and those two change in saturation and luminance alone. Keep my angles holds whatever angles are
+between the wheels already. Global never takes part.
+
+| Harmony | Shadows, Midtones from Highlights |
+|---|---|
+| Monochromatic | 0°, 0° |
+| Analogous | -60°, -30° |
+| Complementary | 180°, 0° |
+| Split complementary | 210°, 150° |
+| Triadic | 240°, 120° |
 
 ## Channel Mixer (Color)
 
