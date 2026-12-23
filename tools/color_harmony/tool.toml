@@ -1,0 +1,27 @@
+package = 7
+id = "bitmvk.color_harmony"
+version = 1
+name = "Color Harmony"
+icon = "icon.svg"
+category = "color"
+
+identity = "at_defaults"
+
+[kind]
+type = "pixel"
+wgsl = "shader.wgsl"
+
+[[params]]
+key = "zones"
+label = "Hues to keep"
+kind = { hue_zones = { default = { shape = "complementary", angle = 0.0 } } }
+
+[[params]]
+key = "amount"
+label = "Amount"
+kind = { float = { default = 0.0, min = 0.0, max = 100.0, unit = "strength" } }
+
+[[params]]
+key = "protect_skin"
+label = "Protect skin"
+kind = { bool = { default = true } }

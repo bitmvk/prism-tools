@@ -140,6 +140,30 @@ the tones already: turning Highlights turns the other two. Global never takes pa
 | Split complementary | 210°, 150° |
 | Triadic | 240°, 120° |
 
+## Color Harmony (Color)
+
+Moves the photo's hues into the zones of a color harmony. Lightness stays as it was.
+
+| Control | What it does |
+|---|---|
+| Hues to keep | The shape of the zones on the wheel, and the angle they are turned to |
+| Best fit | Turns the zones to where the photo already has most of its color |
+| Amount | How far a hue goes toward its zone; choosing zones while it is 0 sets it to 50 |
+| Protect skin | Leaves skin tones almost where they were |
+
+| Shape | Zones, and how wide they are |
+|---|---|
+| Monochromatic | 18° |
+| Analogous | 94° |
+| Right angle | 18°, and 79° a quarter turn away |
+| Complementary | 18° and 18° opposite |
+| Half | 180° |
+| Split | 94° and 18° opposite |
+| Double split | 94° and 94° opposite |
+
+A hue goes to the zone beside it, so neighbouring hues stay neighbours. Colors halfway between two
+zones could go either way: they stay near their hue and lose up to half their saturation.
+
 ## Channel Mixer (Color)
 
 Each row of the matrix says how much of red, green and blue goes into one output channel. The
