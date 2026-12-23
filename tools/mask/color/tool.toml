@@ -23,5 +23,4 @@ kind = { float = { default = 30.0, min = 1.0, max = 100.0, unit = "strength" } }
 [[params]]
 key = "feather"
 label = "Feather"
-hidden = true
 kind = { float = { default = 50.0, min = 0.0, max = 100.0, unit = "strength" } }

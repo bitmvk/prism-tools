@@ -115,15 +115,6 @@ and greys are left alone at any brightness. Hue moves a band at most 45% of the 
 one, so no two hues ever swap. Luminance is a change of exposure, two stops at the ends. The band a
 pixel belongs to is read from the surface around it, so darkening a sky does not make it noisy.
 
-The picked color is a ninth band around any color taken from the photo, a grey too. It turns that
-color by up to half a circle, on top of what the eight bands do.
-
-| Slider | What it does |
-|---|---|
-| Hue, Saturation, Luminance | Change the picked color |
-| Tolerance | How far from the picked color a color may be and still change |
-| Feather | How much of that reach fades out; 0 is a hard border |
-
 ## Color Grading (Color)
 
 | Control | What it does |
