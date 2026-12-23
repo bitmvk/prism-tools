@@ -1,3 +1,5 @@
+#include "shared/rec2020.wgsl"
+
 const STOPS_OF_A_FULL_WEIGHT = 2.0;
 
 struct HueShares { primary: f32, secondary: f32 }
@@ -19,8 +21,8 @@ fn weight_of_the_secondary_without_the_darkest(light: vec3f, lowest: f32, p: Par
     return p.magenta;
 }
 
-fn filter_stops(rgb: vec3f, p: Params) -> f32 {
-    let light = max(rgb, vec3f(0.0));
+fn filter_stops(rec2020: vec3f, p: Params) -> f32 {
+    let light = max(rec2020, vec3f(0.0));
     let highest = max(light.r, max(light.g, light.b));
     let lowest = min(light.r, min(light.g, light.b));
     if (highest <= 0.0) { return 0.0; }
@@ -31,6 +33,7 @@ fn filter_stops(rgb: vec3f, p: Params) -> f32 {
 }
 
 fn apply(px: vec4f, ctx: PixelCtx, p: Params) -> vec4f {
-    let light = max(core_luminance(px.rgb), 0.0);
-    return vec4f(vec3f(light * exp2(filter_stops(px.rgb, p))), px.a);
+    let rec2020 = rec2020_from_working(px.rgb);
+    let light = max(rec2020_luminance(rec2020), 0.0);
+    return vec4f(vec3f(light * exp2(filter_stops(rec2020, p))), px.a);
 }

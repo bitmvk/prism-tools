@@ -1,5 +1,6 @@
 #include "core/oklab.wgsl"
 #include "core/srgb.wgsl"
+#include "shared/rec2020.wgsl"
 
 const COLOR_MODE_FILM_LIKE = 0u;
 const COLOR_MODE_LUMINANCE = 1u;
@@ -63,7 +64,7 @@ fn film_like(c: CoreCurve, rgb: vec3f) -> vec3f {
 }
 
 fn by_luminance(c: CoreCurve, rgb: vec3f) -> vec3f {
-    let light = max(core_luminance(rgb), DARKEST_LIGHT_WITH_A_RATIO);
+    let light = max(rec2020_luminance(rgb), DARKEST_LIGHT_WITH_A_RATIO);
     let lifted_black = curve_on_light(c, 0.0);
     let gain = (curve_on_light(c, light) - lifted_black) / light;
     return rgb * gain + lifted_black;
@@ -86,12 +87,12 @@ fn luminance_curve(c: CoreCurve, lch: vec3f) -> vec3f {
 fn hue_x_oklch_turns(lch: vec3f) -> f32 { return fract(lch.z / 360.0); }
 
 fn apply(px: vec4f, ctx: PixelCtx, p: Params) -> vec4f {
-    let mastered = master_curve(p.master, px.rgb, p.color_mode);
-    var lch = luminance_curve(p.luminance, core_to_oklch(vec3f(
+    let mastered = master_curve(p.master, rec2020_from_working(px.rgb), p.color_mode);
+    var lch = luminance_curve(p.luminance, core_to_oklch(working_from_rec2020(vec3f(
         curve_on_light(p.red, mastered.r),
         curve_on_light(p.green, mastered.g),
         curve_on_light(p.blue, mastered.b),
-    )));
+    ))));
 
     let lum_sat = 2.0 * core_curve(p.lum_sat, clamp(lch.x, 0.0, 1.0));
 

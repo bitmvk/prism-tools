@@ -1,4 +1,5 @@
 #include "core/oklab.wgsl"
+#include "shared/rec2020.wgsl"
 
 const GAMUT_SHARE_LEFT_UNTOUCHED = 0.8;
 const GAMUT_EDGE_BISECTIONS = 8;
@@ -16,7 +17,7 @@ fn eased_below(limit: f32, knee: f32, value: f32) -> f32 {
 }
 
 fn lowest_channel_at_unit_lightness(chromaticity: vec2f) -> f32 {
-    return lowest_channel(core_from_oklab(vec3f(1.0, chromaticity)));
+    return lowest_channel(rec2020_from_working(core_from_oklab(vec3f(1.0, chromaticity))));
 }
 
 fn share_of_gamut_used_past_the_untouched(chromaticity: vec2f) -> f32 {

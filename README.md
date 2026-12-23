@@ -106,7 +106,7 @@ contrast. Black Point and White Point are percentages of perceived brightness.
 Color Mode says how the RGB curve treats colour. Film-like curves the brightest and the darkest
 channel and keeps the third between them, Luminance keeps the hue and saturation, Per-channel
 curves each channel alone. The Red, Green and Blue curves follow it, then the Luminance curve.
-Light above white continues each curve at the slope it ends with.
+Light above white continues each curve at the slope it ends with. The channels are those of Rec. 2020.
 
 ## HSL (Color)
 
@@ -129,7 +129,8 @@ darker than a darker one. Tints fade out toward black, so black stays black.
 
 ## Channel Mixer (Color)
 
-Each row of the matrix says how much of red, green and blue goes into one output channel.
+Each row of the matrix says how much of red, green and blue goes into one output channel. The
+channels are those of Rec. 2020, so blues keep their hue.
 
 | Switch | What it does |
 |---|---|
@@ -141,6 +142,12 @@ Each row of the matrix says how much of red, green and blue goes into one output
 
 Turns the photo black and white by its luminance. Each of the six sliders makes one hue up to two
 stops brighter or darker in the result; greys do not move.
+
+## LUT (Color)
+
+Applies a colour lookup table (a `.cube` file) to the photo. Each LUT carries the colour space it
+expects and the one it gives back, so the photo is converted on the way in and out. Amount mixes the
+result with the photo it started from.
 
 ## Gradient Map (Color)
 

@@ -51,7 +51,7 @@ function hooks.on_change(p: Params, ctx: Ctx, path: string): Writes?
 	return nil
 end
 
-local WORKING_SPACE_CHANNEL_TELLS_A_CAST = table.freeze({ min = f32(0.004), max = f32(0.95) })
+local REC2020_CHANNEL_TELLS_A_CAST = table.freeze({ min = f32(0.004), max = f32(0.95) })
 local NON_RAW_CHANNEL_CLIPS_IN_REC709_ABOVE = f32(0.99)
 local TEMP_SLIDER = table.freeze({ min = 2000, max = 50000 })
 local D65_X, D65_Y = 0.3127, 0.3290
@@ -83,7 +83,7 @@ local function linear_rgb_from_d65_xyz(r: { number }, g: { number }, b: { number
 	return prism.mat3_inverse(to) :: Matrix
 end
 
-local REC2020_WORKING_SPACE = linear_rgb_from_d65_xyz({ 0.708, 0.292 }, { 0.170, 0.797 }, { 0.131, 0.046 })
+local REC2020 = linear_rgb_from_d65_xyz({ 0.708, 0.292 }, { 0.170, 0.797 }, { 0.131, 0.046 })
 local REC709 = linear_rgb_from_d65_xyz({ 0.64, 0.33 }, { 0.30, 0.60 }, { 0.15, 0.06 })
 
 local function max3(v: { number }): number
@@ -121,12 +121,12 @@ end
 
 function hooks.pick(p: Params, ctx: Ctx, xyz: vector, raw: boolean): (Writes?, string?)
 	local c = { xyz.x, xyz.y, xyz.z }
-	local brightest = max3(times(REC2020_WORKING_SPACE, c))
-	if brightest < WORKING_SPACE_CHANNEL_TELLS_A_CAST.min then
+	local brightest = max3(times(REC2020, c))
+	if brightest < REC2020_CHANNEL_TELLS_A_CAST.min then
 		return nil, "Too dark to pick"
 	end
 	local clipped = not raw and max3(times(REC709, c)) > NON_RAW_CHANNEL_CLIPS_IN_REC709_ABOVE
-	if brightest > WORKING_SPACE_CHANNEL_TELLS_A_CAST.max or clipped then
+	if brightest > REC2020_CHANNEL_TELLS_A_CAST.max or clipped then
 		return nil, "Too bright to pick"
 	end
 	local x, y = ctx.light_that_neutralises(xyz)

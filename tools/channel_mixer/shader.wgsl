@@ -1,7 +1,7 @@
 #include "shared/gamut.wgsl"
 
 fn neutral_light_the_rows_miss(m: mat3x3f, rgb: vec3f) -> vec3f {
-    return (vec3f(1.0) - m * vec3f(1.0)) * core_luminance(rgb);
+    return (vec3f(1.0) - m * vec3f(1.0)) * rec2020_luminance(rgb);
 }
 
 fn share_of_gamut_used_by_light(rgb: vec3f) -> f32 {
@@ -21,7 +21,7 @@ fn light_no_further_outside_the_gamut(mixed: vec3f, source: vec3f) -> vec3f {
 }
 
 fn darkened_to(luminance: f32, rgb: vec3f) -> vec3f {
-    let current = core_luminance(rgb);
+    let current = rec2020_luminance(rgb);
     if (luminance <= 0.0) { return select(rgb, vec3f(0.0), current > 0.0); }
     if (current <= luminance) { return rgb; }
     return rgb * (luminance / current);
@@ -29,12 +29,13 @@ fn darkened_to(luminance: f32, rgb: vec3f) -> vec3f {
 
 fn apply(px: vec4f, ctx: PixelCtx, p: Params) -> vec4f {
     let preserves_luminance = p.preserve_luminance != 0u;
-    let luminance = core_luminance(px.rgb);
-    var mixed = p.matrix * px.rgb;
-    if (p.keep_neutrals != 0u) { mixed += neutral_light_the_rows_miss(p.matrix, px.rgb); }
-    if (preserves_luminance) { mixed += luminance - core_luminance(mixed); }
-    if (p.limit_to_gamut == 0u) { return vec4f(mixed, px.a); }
-    let held = light_no_further_outside_the_gamut(mixed, px.rgb);
-    if (!preserves_luminance) { return vec4f(held, px.a); }
-    return vec4f(darkened_to(luminance, held), px.a);
+    let source = rec2020_from_working(px.rgb);
+    let luminance = rec2020_luminance(source);
+    var mixed = p.matrix * source;
+    if (p.keep_neutrals != 0u) { mixed += neutral_light_the_rows_miss(p.matrix, source); }
+    if (preserves_luminance) { mixed += luminance - rec2020_luminance(mixed); }
+    if (p.limit_to_gamut == 0u) { return vec4f(working_from_rec2020(mixed), px.a); }
+    let held = light_no_further_outside_the_gamut(mixed, source);
+    if (!preserves_luminance) { return vec4f(working_from_rec2020(held), px.a); }
+    return vec4f(working_from_rec2020(darkened_to(luminance, held)), px.a);
 }
