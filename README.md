@@ -115,6 +115,11 @@ and greys are left alone at any brightness. Hue moves a band at most 45% of the 
 one, so no two hues ever swap. Luminance is a change of exposure, two stops at the ends. The band a
 pixel belongs to is read from the surface around it, so darkening a sky does not make it noisy.
 
+Up to eight picked colors come on top of the bands. Each has its own Tolerance, Hue, Saturation and
+Luminance. Tolerance says how far its hue reaches, up to 90 degrees each way, and greys are never
+part of it. Hue turns it by at most 45 degrees. The Picked Color mask covers exactly what a picked
+color changes; Prism draws it over the photo while a color is picked.
+
 ## Color Grading (Color)
 
 | Control | What it does |

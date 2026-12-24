@@ -1,3 +1,5 @@
+#include "shared/color_selection.wgsl"
+
 const BAND_COUNT = 8;
 const BAND_HUES = array<f32, BAND_COUNT>(25.0, 55.0, 100.0, 140.0, 195.0, 255.0, 295.0, 340.0);
 const BAND_HALF_WIDTH_DEGREES = 60.0;
@@ -6,8 +8,6 @@ const HUE_REACH_TOWARD_THE_NEXT_BAND = 0.45;
 const HUE_FIELD = 0u;
 const SATURATION_FIELD = 1u;
 const LUMINANCE_FIELD = 2u;
-
-const PI = 3.14159265;
 
 struct BandResponse { turn_degrees: f32, saturation: f32, luminance: f32 }
 
@@ -59,13 +59,8 @@ fn turn_that_never_reorders_hues(bands: CoreDataRef, hue: f32) -> f32 {
     return turned - hue;
 }
 
-fn hue_distance(a: f32, b: f32) -> f32 {
-    let apart = abs(a - b);
-    return min(apart, 360.0 - apart);
-}
-
 fn band_weight(hue: f32, band: i32) -> f32 {
-    let share_of_half_width = hue_distance(hue, BAND_HUES[band]) / BAND_HALF_WIDTH_DEGREES;
+    let share_of_half_width = hue_degrees_apart(hue, BAND_HUES[band]) / BAND_HALF_WIDTH_DEGREES;
     if (share_of_half_width >= 1.0) { return 0.0; }
     return 0.5 + 0.5 * cos(PI * share_of_half_width);
 }

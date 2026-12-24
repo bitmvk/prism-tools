@@ -1,5 +1,7 @@
 #include "core/oklab.wgsl"
 
+const PI = 3.14159265;
+
 const GUIDE_PX_PER_TEXEL = 4;
 const GUIDE_WINDOW_HALF_WIDTH_SOURCE_PX = 12.0;
 const DARKEST_LIGHTNESS_WITH_A_HUE = 0.001;
@@ -8,6 +10,7 @@ const LARGEST_FINITE_LIGHT = 1e6;
 const STOPS_PER_LIGHTNESS_OCTAVE = 3.0;
 const STOPS_APART_ON_ONE_SURFACE = 0.75;
 const CHROMATICITY_APART_ON_ONE_SURFACE = 0.12;
+const SHARE_OF_THE_PIXEL_ITSELF = 0.02;
 
 struct Selection { chromaticity: vec2f, stops: f32 }
 
@@ -46,4 +49,42 @@ fn smoothed_along_one_surface(guide: texture_2d<f32>, texel: vec2i, along: vec2i
         }
     }
     return sum / weights;
+}
+
+fn guide_texel(texel: vec2i) -> vec4f {
+    let corner = texel * GUIDE_PX_PER_TEXEL;
+    var light = vec3f(0.0);
+    for (var y = 0; y < GUIDE_PX_PER_TEXEL; y++) {
+        for (var x = 0; x < GUIDE_PX_PER_TEXEL; x++) {
+            light += bounded_light(core_load(core_input, corner + vec2i(x, y)).rgb);
+        }
+    }
+    return texel_holding(selection_of(core_to_oklab(light / f32(GUIDE_PX_PER_TEXEL * GUIDE_PX_PER_TEXEL))));
+}
+
+fn chromaticity_of_the_surface(guide: texture_2d<f32>, px: vec2i, own: Selection) -> vec2f {
+    let at = (vec2f(px) + 0.5) / f32(GUIDE_PX_PER_TEXEL) - 0.5;
+    let corner = vec2i(floor(at));
+    let within = at - floor(at);
+    var sum = own.chromaticity * SHARE_OF_THE_PIXEL_ITSELF;
+    var weights = SHARE_OF_THE_PIXEL_ITSELF;
+    for (var y = 0; y < 2; y++) {
+        for (var x = 0; x < 2; x++) {
+            let there = selection_in(core_load(guide, corner + vec2i(x, y)));
+            let nearness = mix(1.0 - within, within, vec2f(f32(x), f32(y)));
+            let weight = nearness.x * nearness.y * share_of_one_surface(own, there);
+            sum += there.chromaticity * weight;
+            weights += weight;
+        }
+    }
+    return sum / weights;
+}
+
+fn hue_degrees(chromaticity: vec2f) -> f32 {
+    return fract(atan2(chromaticity.y, chromaticity.x) / (2.0 * PI)) * 360.0;
+}
+
+fn hue_degrees_apart(a: f32, b: f32) -> f32 {
+    let apart = abs(a - b);
+    return min(apart, 360.0 - apart);
 }

@@ -1,0 +1,47 @@
+package = 7
+id = "bitmvk.mask.picked_color"
+version = 1
+name = "Picked Color"
+icon = "icon.svg"
+output = "mask"
+category = "masking"
+
+[kind]
+type = "filter"
+output = "out"
+
+[[kind.passes]]
+name = "guide_down"
+wgsl = "guide_down.wgsl"
+writes = { name = "guide", scale = 0.25, format = "rgba16f" }
+
+[[kind.passes]]
+name = "guide_h"
+wgsl = "guide_h.wgsl"
+reach = { source_px = 12, render_px = 2, along = "x" }
+reads = ["guide"]
+writes = { name = "guide_across", scale = 0.25, format = "rgba16f" }
+
+[[kind.passes]]
+name = "guide_v"
+wgsl = "guide_v.wgsl"
+reach = { source_px = 12, render_px = 2, along = "y" }
+reads = ["guide_across"]
+writes = { name = "guide_smooth", scale = 0.25, format = "rgba16f" }
+
+[[kind.passes]]
+name = "cover"
+wgsl = "cover.wgsl"
+reach = { render_px = 8 }
+reads = ["guide_smooth"]
+writes = { name = "out", format = "r32f" }
+
+[[params]]
+key = "color"
+label = "Color"
+kind = { color = { default = [0.5, 0.2, 0.1], picker = true } }
+
+[[params]]
+key = "tolerance"
+label = "Tolerance"
+kind = { float = { default = 25.0, min = 1.0, max = 100.0, unit = "strength" } }
