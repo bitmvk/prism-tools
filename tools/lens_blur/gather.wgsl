@@ -1,11 +1,8 @@
 #include "shared/covered_light.wgsl"
-#include "sizes.wgsl"
 #include "small_disc.wgsl"
 
 fn run(ctx: PassCtx, p: Params, light: texture_2d<f32>) -> vec4f {
-    let times = times_smaller(ctx.size);
-    if (times != times_smaller_for(p.radius)) { return vec4f(0.0); }
-    let radius = p.radius / f32(times);
+    let radius = p.radius / f32(times_smaller(ctx.size));
     let reach = taps_across_small_disc(radius);
     var sum = vec4f(0.0);
     var weights = 0.0;

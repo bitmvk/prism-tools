@@ -19,8 +19,6 @@ fn coarse_step_from(finest: i32, p: Params) -> i32 {
 
 fn plain_step(p: Params) -> i32 { return coarse_step_from(1, p); }
 fn guided_step(p: Params) -> i32 { return coarse_step_from(i32(FINEST_GUIDED_STEP), p); }
-fn blurs_at_full_size(p: Params) -> bool { return !edge_aware(p) && plain_step(p) == 1; }
-fn blurs_coarsely(p: Params) -> bool { return !edge_aware(p) && plain_step(p) != 1; }
 
 fn coarse_sigma(step: i32, p: Params) -> f32 {
     let f = f32(step);

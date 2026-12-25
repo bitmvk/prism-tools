@@ -2,7 +2,7 @@
 
 fn run(ctx: PassCtx, p: Params, mask: texture_2d<f32>) -> f32 {
     let grid = coarse_grid(plain_step(p));
-    if (!blurs_coarsely(p) || any(ctx.px >= grid.texels)) { return 0.0; }
+    if (any(ctx.px >= grid.texels)) { return 0.0; }
     let start = local_px_of_coarse(grid, ctx.px);
     var sum = 0.0;
     for (var y = 0; y < grid.step; y++) {

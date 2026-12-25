@@ -22,12 +22,14 @@ output = "out"
 [[kind.passes]]
 name = "down"
 wgsl = "down.wgsl"
+when = { hook = true }
 reads = ["mask"]
 writes = { name = "coarse", format = "r32f", scale = 0.5 }
 
 [[kind.passes]]
 name = "coarse_h"
 wgsl = "coarse_blur.wgsl"
+when = { hook = true }
 constants = { STEP_X = 1, STEP_Y = 0 }
 reads = ["coarse"]
 writes = { name = "coarse_h", format = "r32f", scale = 0.5 }
@@ -35,6 +37,7 @@ writes = { name = "coarse_h", format = "r32f", scale = 0.5 }
 [[kind.passes]]
 name = "coarse_v"
 wgsl = "coarse_blur.wgsl"
+when = { hook = true }
 constants = { STEP_X = 0, STEP_Y = 1 }
 reads = ["coarse_h"]
 writes = { name = "coarse_v", format = "r32f", scale = 0.5 }
@@ -42,6 +45,7 @@ writes = { name = "coarse_v", format = "r32f", scale = 0.5 }
 [[kind.passes]]
 name = "blur_h"
 wgsl = "blur_h.wgsl"
+when = { hook = true }
 reads = ["mask"]
 writes = { name = "h", format = "r32f" }
 
@@ -86,6 +90,7 @@ when = ["edge_aware"]
 [[kind.passes]]
 name = "blurred"
 wgsl = "blurred.wgsl"
+when = { hook = true }
 reach = { hook = true }
 reads = ["h", "coarse_v"]
 writes = { name = "blurred", format = "r32f" }

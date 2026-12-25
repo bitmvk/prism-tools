@@ -21,13 +21,25 @@ end
 
 hooks.identity = no_feather
 
+local function sigma_in_render_px(p: Params, ctx: Ctx): number
+	return f32(p.radius * ctx.render_px_per_source_px) * SIGMA_PER_RADIUS
+end
+
+function hooks.runs(p: Params, ctx: Ctx, pass: string): boolean
+	if p.edge_aware then
+		return false
+	end
+	local at_full_size = coarse_step(sigma_in_render_px(p, ctx), 1) == 1
+	return pass == "blurred" or at_full_size == (pass == "blur_h")
+end
+
 local GUIDED_PASS = "guided"
 
 function hooks.reach(p: Params, ctx: Ctx, pass: string): Length
 	if p.edge_aware ~= (pass == GUIDED_PASS) then
 		return { render_px = 0 }
 	end
-	local sigma = f32(f32(f32(p.radius) * f32(ctx.render_px_per_source_px)) * SIGMA_PER_RADIUS)
+	local sigma = sigma_in_render_px(p, ctx)
 	local reach: number
 	if p.edge_aware then
 		local step = coarse_step(sigma, FINEST_GUIDED_STEP)

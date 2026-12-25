@@ -8,6 +8,12 @@ category = "effects"
 
 identity = "at_defaults"
 
+[constants]
+MOST_TIMES_SMALLER = 8
+WIDEST_RADIUS_AT_FULL_SIZE_PX = 5.0
+WIDEST_RADIUS_AT_HALF_SIZE_PX = 16.0
+WIDEST_RADIUS_AT_QUARTER_SIZE_PX = 32.0
+
 [kind]
 type = "filter"
 output = "out"
@@ -47,36 +53,42 @@ writes = { name = "lit", format = "rgba32f" }
 [[kind.passes]]
 name = "shrink_to_half"
 wgsl = "shrink.wgsl"
+when = { hook = true }
 reads = ["lit", "coverage"]
 writes = { name = "half", scale = 0.5, format = "rgba32f" }
 
 [[kind.passes]]
 name = "half_disc"
 wgsl = "gather.wgsl"
+when = { hook = true }
 reads = ["half"]
 writes = { name = "half_disc", scale = 0.5, format = "rgba32f" }
 
 [[kind.passes]]
 name = "shrink_to_quarter"
 wgsl = "shrink.wgsl"
+when = { hook = true }
 reads = ["lit", "coverage"]
 writes = { name = "quarter", scale = 0.25, format = "rgba32f" }
 
 [[kind.passes]]
 name = "quarter_disc"
 wgsl = "gather.wgsl"
+when = { hook = true }
 reads = ["quarter"]
 writes = { name = "quarter_disc", scale = 0.25, format = "rgba32f" }
 
 [[kind.passes]]
 name = "shrink_to_eighth"
 wgsl = "shrink.wgsl"
+when = { hook = true }
 reads = ["lit", "coverage"]
 writes = { name = "eighth", scale = 0.125, format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_1_real"
 wgsl = "disc/row.wgsl"
+when = { hook = true }
 constants = { COMPONENT = 0, PART = 0 }
 reads = ["eighth"]
 writes = { name = "real_1", scale = 0.125, format = "rgba32f" }
@@ -84,6 +96,7 @@ writes = { name = "real_1", scale = 0.125, format = "rgba32f" }
 [[kind.passes]]
 name = "row_1_imaginary"
 wgsl = "disc/row.wgsl"
+when = { hook = true }
 constants = { COMPONENT = 0, PART = 1 }
 reads = ["eighth"]
 writes = { name = "imaginary_1", scale = 0.125, format = "rgba32f" }
@@ -91,6 +104,7 @@ writes = { name = "imaginary_1", scale = 0.125, format = "rgba32f" }
 [[kind.passes]]
 name = "row_2_real"
 wgsl = "disc/row.wgsl"
+when = { hook = true }
 constants = { COMPONENT = 1, PART = 0 }
 reads = ["eighth"]
 writes = { name = "real_2", scale = 0.125, format = "rgba32f" }
@@ -98,6 +112,7 @@ writes = { name = "real_2", scale = 0.125, format = "rgba32f" }
 [[kind.passes]]
 name = "row_2_imaginary"
 wgsl = "disc/row.wgsl"
+when = { hook = true }
 constants = { COMPONENT = 1, PART = 1 }
 reads = ["eighth"]
 writes = { name = "imaginary_2", scale = 0.125, format = "rgba32f" }
@@ -105,6 +120,7 @@ writes = { name = "imaginary_2", scale = 0.125, format = "rgba32f" }
 [[kind.passes]]
 name = "row_3_real"
 wgsl = "disc/row.wgsl"
+when = { hook = true }
 constants = { COMPONENT = 2, PART = 0 }
 reads = ["eighth"]
 writes = { name = "real_3", scale = 0.125, format = "rgba32f" }
@@ -112,6 +128,7 @@ writes = { name = "real_3", scale = 0.125, format = "rgba32f" }
 [[kind.passes]]
 name = "row_3_imaginary"
 wgsl = "disc/row.wgsl"
+when = { hook = true }
 constants = { COMPONENT = 2, PART = 1 }
 reads = ["eighth"]
 writes = { name = "imaginary_3", scale = 0.125, format = "rgba32f" }
@@ -119,6 +136,7 @@ writes = { name = "imaginary_3", scale = 0.125, format = "rgba32f" }
 [[kind.passes]]
 name = "columns"
 wgsl = "disc/columns.wgsl"
+when = { hook = true }
 reads = ["real_1", "imaginary_1", "real_2", "imaginary_2", "real_3", "imaginary_3"]
 writes = { name = "eighth_disc", scale = 0.125, format = "rgba32f" }
 

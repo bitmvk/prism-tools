@@ -1,6 +1,5 @@
 #include "shared/covered_light.wgsl"
 #include "highlight.wgsl"
-#include "sizes.wgsl"
 
 fn surroundings_at(surroundings: texture_2d<f32>, px: vec2i) -> vec4f {
     let at = (vec2f(px) + 0.5) / f32(MOST_TIMES_SMALLER) - 0.5;
