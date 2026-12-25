@@ -13,19 +13,19 @@ output = "out"
 
 [[kind.passes]]
 name = "guide_down"
-wgsl = "guide_down.wgsl"
+wgsl = "shared/passes/color_guide_down.wgsl"
 writes = { name = "guide", scale = 0.25, format = "rgba16f" }
 
 [[kind.passes]]
 name = "guide_h"
-wgsl = "guide_h.wgsl"
+wgsl = "shared/passes/color_guide_h.wgsl"
 reach = { source_px = 12, render_px = 2, along = "x" }
 reads = ["guide"]
 writes = { name = "guide_across", scale = 0.25, format = "rgba16f" }
 
 [[kind.passes]]
 name = "guide_v"
-wgsl = "guide_v.wgsl"
+wgsl = "shared/passes/color_guide_v.wgsl"
 reach = { source_px = 12, render_px = 2, along = "y" }
 reads = ["guide_across"]
 writes = { name = "guide_smooth", scale = 0.25, format = "rgba16f" }

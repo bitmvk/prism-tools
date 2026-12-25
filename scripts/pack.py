@@ -36,20 +36,30 @@ def package_files(package: Path) -> dict[str, Path]:
     return files
 
 
-def with_shared_modules(files: dict[str, Path]) -> dict[str, Path]:
-    files = dict(files)
+def shared_file(name: str, named_by: Path) -> Path:
+    if name.split("/")[0] != SHARED_MODULES_DIR:
+        sys.exit(f"{named_by}: `{name}` is neither in the package nor a shared module")
+    if not (TOOLS / name).is_file():
+        sys.exit(f"{named_by}: `{name}` not found")
+    return TOOLS / name
+
+
+def shaders_named_by(manifest: dict) -> set[str]:
+    kind = manifest["kind"]
+    parts = [kind, kind.get("pixel", {}), *kind.get("passes", [])]
+    return {part["wgsl"] for part in parts if "wgsl" in part}
+
+
+def with_shared_modules(files: dict[str, Path], manifest: dict) -> dict[str, Path]:
+    named = {name: shared_file(name, files[MANIFEST]) for name in shaders_named_by(manifest) if name not in files}
+    files = files | named
     unread = [path for path in files.values() if path.suffix == ".wgsl"]
     while unread:
         wgsl = unread.pop()
         for include in INCLUDE.findall(wgsl.read_text()):
-            first_dir = include.split("/")[0]
-            if include in files or first_dir == APP_CORE_MODULES_DIR:
+            if include in files or include.split("/")[0] == APP_CORE_MODULES_DIR:
                 continue
-            if first_dir != SHARED_MODULES_DIR:
-                sys.exit(f"{wgsl}: #include `{include}` is neither in the package nor a shared module")
-            if not (TOOLS / include).is_file():
-                sys.exit(f"{wgsl}: #include `{include}` not found")
-            files[include] = TOOLS / include
+            files[include] = shared_file(include, wgsl)
             unread.append(files[include])
     return files
 
@@ -83,7 +93,7 @@ def packed(manifest: Path, previous: dict[str, dict], args: argparse.Namespace) 
     if not tool_id.startswith(NAMESPACE + "."):
         sys.exit(f"{manifest}: `{tool_id}` is outside the `{NAMESPACE}` namespace")
     zip_name = f"{tool_id}.zip"
-    data = write_zip(args.out / zip_name, with_shared_modules(package_files(manifest.parent)))
+    data = write_zip(args.out / zip_name, with_shared_modules(package_files(manifest.parent), tool))
     sha256 = hashlib.sha256(data).hexdigest()
     old = previous.get(tool_id)
     unchanged = old is not None and old["sha256"] == sha256

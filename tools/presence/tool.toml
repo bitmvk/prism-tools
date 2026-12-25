@@ -56,7 +56,7 @@ when = ["presence.clarity"]
 
 [[kind.passes]]
 name = "clarity_moments_h"
-wgsl = "clarity_moments_h.wgsl"
+wgsl = "shared/passes/base_moments_h.wgsl"
 reach = { source_px = 28, render_px = 2, along = "x" }
 reads = ["cl_light"]
 writes = { name = "cl_moments", scale = 0.25, format = "rgba32f" }
@@ -72,7 +72,7 @@ when = ["presence.clarity"]
 
 [[kind.passes]]
 name = "clarity_smooth_h"
-wgsl = "clarity_smooth_h.wgsl"
+wgsl = "shared/passes/base_smooth_h.wgsl"
 reach = { source_px = 28, render_px = 2, along = "x" }
 reads = ["cl_lines"]
 writes = { name = "cl_lines_h", scale = 0.25, format = "rgba32f" }
@@ -80,7 +80,7 @@ when = ["presence.clarity"]
 
 [[kind.passes]]
 name = "clarity_smooth_v"
-wgsl = "clarity_smooth_v.wgsl"
+wgsl = "shared/passes/base_smooth_v.wgsl"
 reach = { source_px = 28, render_px = 2, along = "y" }
 reads = ["cl_lines_h"]
 writes = { name = "cl_lines_smooth", scale = 0.25, format = "rgba32f" }
