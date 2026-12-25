@@ -29,3 +29,10 @@ kind = { bool = { default = true } }
 key = "chromatic_aberration"
 label = "Chromatic aberration"
 kind = { bool = { default = true } }
+
+[constants]
+PROBE_MODE_NONE = 0.0
+PROBE_MODE_RADIAL_K_IN_XYZ = 1.0
+PROBE_MODE_GAIN_GRIDS_IN_DATA = 2.0
+NUMBERS_BEFORE_THE_GRID_HEADERS = 2
+NUMBERS_PER_GRID_HEADER = 7

@@ -7,20 +7,12 @@ local function r32(x: number): number
 	return vector.create(x, 0, 0).x
 end
 
-local PROBE_MODE = table.freeze({ none = 0, radial = 1, gain_grids = 2 })
-local NO_CORRECTION = table.freeze({ PROBE_MODE.none })
+local NO_CORRECTION = table.freeze({ PROBE_MODE_NONE })
 local USABLE_GAIN = table.freeze({ min = 0.25, max = 8 })
-local NUMBERS_PER_GRID_HEADER = 7
-local PERIOD_NUMBERS = 2
 local PROBE_DATA_MAX_NUMBERS = 65536
 local RADIAL_GAIN_CHECKS_FROM_CENTRE_TO_CORNER = 64
 local ESTIMATE_GAIN_AT_THE_CORNERS_MAX = 2
 local SINGULAR_PIVOT_BELOW = 1e-12
-
-local function switched_on(v: boolean?): boolean
-	local absent_means_its_default_on = v == nil
-	return absent_means_its_default_on or v == true
-end
 
 local function radial_falloff_at(k: { number }, r: number): number
 	local r2 = r32(r * r)
@@ -41,7 +33,8 @@ end
 
 local function gain_grids_as_probe_data_unless_unusable(g: Shading): { number }?
 	local out = { g.period.x, g.period.y }
-	local offset_of_gains = PERIOD_NUMBERS + NUMBERS_PER_GRID_HEADER * #g.grids
+	assert(#out == NUMBERS_BEFORE_THE_GRID_HEADERS, "the shader reads the grid headers from a fixed place")
+	local offset_of_gains = NUMBERS_BEFORE_THE_GRID_HEADERS + NUMBERS_PER_GRID_HEADER * #g.grids
 	for _, grid in g.grids do
 		local header = {
 			grid.points.x,
@@ -417,24 +410,24 @@ local function file_gain_grids(ctx: Ctx): { number }?
 end
 
 local function only_the_estimate_needs_a_frame(p: Params, ctx: Ctx): boolean
-	return switched_on(p.vignetting) and not file_gain_grids(ctx) and not usable_lens_profile_falloff(ctx)
+	return p.vignetting and not file_gain_grids(ctx) and not usable_lens_profile_falloff(ctx)
 end
 
 hooks.probe_needed = only_the_estimate_needs_a_frame
 
 function hooks.probe(p: Params, ctx: Ctx, img: Image?): ({ number }, { number }?)
-	if not switched_on(p.vignetting) then
+	if not p.vignetting then
 		return NO_CORRECTION
 	end
 	local data = file_gain_grids(ctx)
 	if data then
-		return { 0, 0, 0, PROBE_MODE.gain_grids }, data
+		return { 0, 0, 0, PROBE_MODE_GAIN_GRIDS_IN_DATA }, data
 	end
 	local k = usable_lens_profile_falloff(ctx) or (img and estimated_falloff_from_radial_symmetry(img))
 	if not k then
 		return NO_CORRECTION
 	end
-	return { k[1], k[2], k[3], PROBE_MODE.radial }
+	return { k[1], k[2], k[3], PROBE_MODE_RADIAL_K_IN_XYZ }
 end
 
 local KEEP_THE_LAST_LINE = nil
@@ -447,21 +440,21 @@ function hooks.status(p: Params, ctx: Ctx, probe: { number }?): string?
 	if profile and usable_lens_profile_falloff(ctx) then
 		return "Lens profile: " .. profile.lens .. (if profile.imported then " (imported)" else "")
 	end
-	if not switched_on(p.vignetting) then
+	if not p.vignetting then
 		return "Estimated"
 	end
 	if not probe then
 		return KEEP_THE_LAST_LINE
 	end
-	return if probe[4] == PROBE_MODE.none then "Unavailable" else "Estimated"
+	return if probe[4] == PROBE_MODE_NONE then "Unavailable" else "Estimated"
 end
 
 function hooks.lens_warp(p: Params): LensWarpParts
-	return { distortion = switched_on(p.distortion), chromatic_aberration = switched_on(p.chromatic_aberration) }
+	return { distortion = p.distortion, chromatic_aberration = p.chromatic_aberration }
 end
 
 local function vignetting_off_leaves_only_the_lens_warp(p: Params): boolean
-	return not switched_on(p.vignetting)
+	return not p.vignetting
 end
 
 hooks.identity = vignetting_off_leaves_only_the_lens_warp

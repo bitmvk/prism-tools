@@ -1,5 +1,5 @@
 fn grid_gain(cell: u32, uv: vec2f) -> f32 {
-    let b = 2u + cell * 7u;
+    let b = NUMBERS_BEFORE_THE_GRID_HEADERS + cell * NUMBERS_PER_GRID_HEADER;
     let n = vec2u(u32(core_probe_data(b)), u32(core_probe_data(b + 1u)));
     let origin = vec2f(core_probe_data(b + 2u), core_probe_data(b + 3u));
     let spacing = vec2f(core_probe_data(b + 4u), core_probe_data(b + 5u));
@@ -14,9 +14,6 @@ fn grid_gain(cell: u32, uv: vec2f) -> f32 {
     let g11 = core_probe_data(gains + i1.y * n.x + i1.x);
     return mix(mix(g00, g10, f.x), mix(g01, g11, f.x), f.y);
 }
-
-const PROBE_MODE_RADIAL_K_IN_XYZ: f32 = 1.0;
-const PROBE_MODE_GAIN_GRIDS_IN_DATA: f32 = 2.0;
 
 fn apply(px: vec4f, ctx: PixelCtx, p: Params) -> vec4f {
     let k = core_probe();
