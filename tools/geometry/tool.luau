@@ -48,8 +48,9 @@ local SCALE_PERCENT_MIN, SCALE_PERCENT_MAX = 50, 400
 local F32_RAD_PER_DEG = r32(r32(math.pi) / 180)
 local MIN_POSITIVE = 1.1754943508222875e-38
 
-local ASPECTS: { Aspect } = table.freeze({ "original", "free", "1_1", "4_5", "5_7", "3_4", "2_3", "9_16", "perspective" })
 local PRESET_ASPECTS: { Aspect } = table.freeze({ "1_1", "4_5", "5_7", "3_4", "2_3", "9_16" })
+local ASPECTS_OF_V1: { Aspect } = table.freeze({ "original", "free", table.unpack(PRESET_ASPECTS) })
+local ASPECTS: { Aspect } = table.freeze({ "perspective", table.unpack(ASPECTS_OF_V1) })
 local WIDTH_OVER_HEIGHT_OF_PRESET: { [Aspect]: number } = {}
 assert(#PRESET_ASPECTS == #PRESET_ASPECT_WIDTH_OVER_HEIGHT, "every preset aspect has a width over height")
 for i, aspect in PRESET_ASPECTS do
@@ -1280,7 +1281,7 @@ end
 
 local function v1_groups_become_crop_and_geometry_constrained_like_v1s_auto_crop(p: any): Writes
 	local crop, rot, persp = p.crop or {}, p.rotate or {}, p.perspective or {}
-	local aspect = option_of_saved_key_or_index(crop.aspect, ASPECTS)
+	local aspect = option_of_saved_key_or_index(crop.aspect, ASPECTS_OF_V1)
 	local locks_a_preset = WIDTH_OVER_HEIGHT_OF_PRESET[aspect] ~= nil
 	local orientation = if saved_bool(crop, "portrait", false) then "portrait" elseif locks_a_preset then "landscape" else "auto"
 	local rotate = math.clamp(r32(saved_float(rot, "straighten", 0) + saved_float(persp, "rotate", 0)), -45, 45)
