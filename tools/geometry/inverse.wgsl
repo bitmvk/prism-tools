@@ -1,7 +1,7 @@
 const OUTSIDE_THE_INPUT: vec2f = vec2f(OUTSIDE_THE_INPUT_COORDINATE);
 
 fn rotate90_frame(frame: vec2f, rot90: u32) -> vec2f {
-    if ((rot90 & 1u) != 0u) {
+    if (rot90 == CROP_ROTATE90_90 || rot90 == CROP_ROTATE90_270) {
         return vec2f(frame.y, frame.x);
     }
     return frame;
@@ -10,15 +10,15 @@ fn rotate90_frame(frame: vec2f, rot90: u32) -> vec2f {
 const NO_ASPECT_CONSTRAINT: f32 = 0.0;
 
 fn target_aspect(aspect: u32, orientation: u32, pre_frame: vec2f) -> f32 {
-    if (aspect == ASPECT_FREE || aspect == ASPECT_PERSPECTIVE) { return NO_ASPECT_CONSTRAINT; }
+    if (aspect == CROP_ASPECT_FREE || aspect == CROP_ASPECT_PERSPECTIVE) { return NO_ASPECT_CONSTRAINT; }
     var r = pre_frame.x / max(pre_frame.y, SMALLEST_FRAME_SIDE);
     var presets = PRESET_ASPECT_WIDTH_OVER_HEIGHT;
-    if (aspect >= FIRST_PRESET_ASPECT && aspect < FIRST_PRESET_ASPECT + PRESET_ASPECT_WIDTH_OVER_HEIGHT_COUNT) {
-        r = presets[aspect - FIRST_PRESET_ASPECT];
+    if (aspect >= CROP_ASPECT_1_1 && aspect <= CROP_ASPECT_9_16) {
+        r = presets[aspect - CROP_ASPECT_1_1];
     }
     var landscape = pre_frame.x >= pre_frame.y;
-    if (orientation == ORIENTATION_LANDSCAPE) { landscape = true; }
-    if (orientation == ORIENTATION_PORTRAIT) { landscape = false; }
+    if (orientation == CROP_ORIENTATION_LANDSCAPE) { landscape = true; }
+    if (orientation == CROP_ORIENTATION_PORTRAIT) { landscape = false; }
     if (landscape) { return max(r, 1.0 / r); }
     return min(r, 1.0 / r);
 }
@@ -76,7 +76,7 @@ fn unit_square_onto_corners(uv: vec2f, c: Params_crop_corners) -> vec2f {
 }
 
 fn inv_crop(out_pos: vec2f, crop: vec4f, p: Params) -> vec2f {
-    if (p.crop.aspect != ASPECT_PERSPECTIVE || !corners_are_convex(p.crop.corners)) {
+    if (p.crop.aspect != CROP_ASPECT_PERSPECTIVE || !corners_are_convex(p.crop.corners)) {
         return out_pos + crop.xy;
     }
     let crop_size = crop.zw - crop.xy;
@@ -85,10 +85,9 @@ fn inv_crop(out_pos: vec2f, crop: vec4f, p: Params) -> vec2f {
 }
 
 fn inv_rotate90(q: vec2f, frame: vec2f, rot90: u32) -> vec2f {
-    let r = rot90 & 3u;
-    if (r == 1u) { return vec2f(q.y, frame.y - q.x); }
-    if (r == 2u) { return vec2f(frame.x - q.x, frame.y - q.y); }
-    if (r == 3u) { return vec2f(frame.x - q.y, q.x); }
+    if (rot90 == CROP_ROTATE90_90) { return vec2f(q.y, frame.y - q.x); }
+    if (rot90 == CROP_ROTATE90_180) { return vec2f(frame.x - q.x, frame.y - q.y); }
+    if (rot90 == CROP_ROTATE90_270) { return vec2f(frame.x - q.y, q.x); }
     return q;
 }
 

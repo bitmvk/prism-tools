@@ -1,13 +1,16 @@
 --!strict
 type Guide = { start: vector, ["end"]: vector, enabled: boolean }
+type Aspect = "original" | "free" | "1_1" | "4_5" | "5_7" | "3_4" | "2_3" | "9_16" | "perspective"
+type Orientation = "auto" | "landscape" | "portrait"
+type Turn = "0" | "90" | "180" | "270"
 type Corners = { top_left: vector, top_right: vector, bottom_right: vector, bottom_left: vector }
 type Crop = {
 	rect: Rect,
 	corners: Corners,
-	aspect: string,
-	orientation: string,
+	aspect: Aspect,
+	orientation: Orientation,
 	straighten: number,
-	rotate90: string,
+	rotate90: Turn,
 	flip_h: boolean,
 	flip_v: boolean,
 }
@@ -45,21 +48,15 @@ local SCALE_PERCENT_MIN, SCALE_PERCENT_MAX = 50, 400
 local F32_RAD_PER_DEG = r32(r32(math.pi) / 180)
 local MIN_POSITIVE = 1.1754943508222875e-38
 
-local ASPECTS = table.freeze({ original = 0, free = 1, ["1_1"] = 2, ["4_5"] = 3, ["5_7"] = 4, ["3_4"] = 5, ["2_3"] = 6, ["9_16"] = 7, perspective = 8 })
-local ASPECT_KEYS = table.freeze({ "original", "free", "1_1", "4_5", "5_7", "3_4", "2_3", "9_16", "perspective" })
-local ORIENTATIONS = table.freeze({ auto = 0, landscape = 1, portrait = 2 })
-local ORIENTATION_KEYS = table.freeze({ "auto", "landscape", "portrait" })
-local CORNER_KEYS = table.freeze({ "top_left", "top_right", "bottom_right", "bottom_left" })
-local CORNERS_OF_THE_RECT: Quad = table.freeze({ vector.create(0, 0), vector.create(1, 0), vector.create(1, 1), vector.create(0, 1) })
-local TURNS = table.freeze({ ["0"] = 0, ["90"] = 1, ["180"] = 2, ["270"] = 3 })
-local TURN_KEYS = table.freeze({ "0", "90", "180", "270" })
-
-local function enum_index_from_key_or_unnamed_saved_index(v: any, keys: { [string]: number }): number?
-	if type(v) == "table" and type(v.unresolved_enum_index) == "number" then
-		return v.unresolved_enum_index
-	end
-	return if type(v) == "string" then keys[v] else nil
+local ASPECTS: { Aspect } = table.freeze({ "original", "free", "1_1", "4_5", "5_7", "3_4", "2_3", "9_16", "perspective" })
+local PRESET_ASPECTS: { Aspect } = table.freeze({ "1_1", "4_5", "5_7", "3_4", "2_3", "9_16" })
+local WIDTH_OVER_HEIGHT_OF_PRESET: { [Aspect]: number } = {}
+assert(#PRESET_ASPECTS == #PRESET_ASPECT_WIDTH_OVER_HEIGHT, "every preset aspect has a width over height")
+for i, aspect in PRESET_ASPECTS do
+	WIDTH_OVER_HEIGHT_OF_PRESET[aspect] = PRESET_ASPECT_WIDTH_OVER_HEIGHT[i]
 end
+local CORNERS_OF_THE_RECT: Quad = table.freeze({ vector.create(0, 0), vector.create(1, 0), vector.create(1, 1), vector.create(0, 1) })
+local TURNS: { Turn } = table.freeze({ "0", "90", "180", "270" })
 
 local function sin_cos(degrees: number): (number, number)
 	local a = r32(degrees * F32_RAD_PER_DEG)
@@ -70,9 +67,9 @@ type Geom = {
 	crop_min: vector,
 	crop_max: vector,
 	crop_corners: Quad,
-	crop_aspect: number,
-	orientation: number,
-	rotate90: number,
+	crop_aspect: Aspect,
+	orientation: Orientation,
+	rotate90: Turn,
 	flip_h: boolean,
 	flip_v: boolean,
 	distortion: number,
@@ -83,22 +80,11 @@ type Geom = {
 	scale: number,
 	offset_x: number,
 	offset_y: number,
-	scale_manual: boolean,
 	guide_vertical: number,
 	guide_horizontal: number,
 	guide_rotate: number,
 	focal: number,
 }
-
-local function float(t: any, key: string, default: number): number
-	local v = if t then t[key] else nil
-	return if type(v) == "number" then r32(v) else default
-end
-
-local function bool(t: any, key: string, default: boolean): boolean
-	local v = if t then t[key] else nil
-	return if type(v) == "boolean" then v else default
-end
 
 local function cross2(a: vector, b: vector): number
 	return a.x * b.y - a.y * b.x
@@ -114,18 +100,8 @@ local function is_convex(quad: Quad): boolean
 	return true
 end
 
-local function saved_corners_or_those_of_the_rect(crop: any): Quad
-	local saved = if crop then crop.corners else nil
-	if type(saved) ~= "table" then
-		return CORNERS_OF_THE_RECT
-	end
-	local quad: Quad = {}
-	for i, key in CORNER_KEYS do
-		if typeof(saved[key]) ~= "vector" then
-			return CORNERS_OF_THE_RECT
-		end
-		quad[i] = saved[key]
-	end
+local function convex_corners_or_those_of_the_rect(corners: Corners): Quad
+	local quad = { corners.top_left, corners.top_right, corners.bottom_right, corners.bottom_left }
 	return if is_convex(quad) then quad else CORNERS_OF_THE_RECT
 end
 
@@ -133,30 +109,29 @@ local function corners_by_key(quad: Quad): Corners
 	return { top_left = quad[1], top_right = quad[2], bottom_right = quad[3], bottom_left = quad[4] }
 end
 
-local function geom_with(p: any, focal: number): Geom
+local function geom_with(p: Params, focal: number): Geom
 	local crop, geo = p.crop, p.geometry
-	local rect = if crop and type(crop.rect) == "table" then crop.rect else nil
+	local rect = crop.rect
 	return {
-		crop_min = if rect then rect.min else vector.create(0, 0),
-		crop_max = if rect then rect.max else vector.create(1, 1),
-		crop_corners = saved_corners_or_those_of_the_rect(crop),
-		crop_aspect = (if crop then enum_index_from_key_or_unnamed_saved_index(crop.aspect, ASPECTS) else nil) or 0,
-		orientation = (if crop then enum_index_from_key_or_unnamed_saved_index(crop.orientation, ORIENTATIONS) else nil) or 0,
-		rotate90 = ((if crop then enum_index_from_key_or_unnamed_saved_index(crop.rotate90, TURNS) else nil) or 0) % 4,
-		flip_h = bool(crop, "flip_h", false),
-		flip_v = bool(crop, "flip_v", false),
-		distortion = float(geo, "distortion", 0),
-		vertical = float(geo, "vertical", 0),
-		horizontal = float(geo, "horizontal", 0),
-		rotate = float(geo, "rotate", 0),
-		aspect = float(geo, "aspect", 0),
-		scale = float(geo, "scale", 100),
-		offset_x = float(geo, "offset_x", 0),
-		offset_y = float(geo, "offset_y", 0),
-		scale_manual = bool(geo, "scale_manual", false),
-		guide_vertical = float(geo, "guide_vertical", 0),
-		guide_horizontal = float(geo, "guide_horizontal", 0),
-		guide_rotate = float(geo, "guide_rotate", 0),
+		crop_min = rect.min,
+		crop_max = rect.max,
+		crop_corners = convex_corners_or_those_of_the_rect(crop.corners),
+		crop_aspect = crop.aspect,
+		orientation = crop.orientation,
+		rotate90 = crop.rotate90,
+		flip_h = crop.flip_h,
+		flip_v = crop.flip_v,
+		distortion = geo.distortion,
+		vertical = geo.vertical,
+		horizontal = geo.horizontal,
+		rotate = geo.rotate,
+		aspect = geo.aspect,
+		scale = geo.scale,
+		offset_x = geo.offset_x,
+		offset_y = geo.offset_y,
+		guide_vertical = geo.guide_vertical,
+		guide_horizontal = geo.guide_horizontal,
+		guide_rotate = geo.guide_rotate,
 		focal = focal,
 	}
 end
@@ -184,7 +159,7 @@ local function keystone_focal_in_long_edges(ctx: Ctx, frame_with_the_sensors_asp
 	return FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN
 end
 
-local function geom(p: any, ctx: Ctx): Geom
+local function geom(p: Params, ctx: Ctx): Geom
 	return geom_with(p, keystone_focal_in_long_edges(ctx, size_of(ctx.frame_pt)))
 end
 
@@ -215,19 +190,18 @@ local function transform_is_identity(g: Geom): boolean
 end
 
 local function pre_crop_frame(g: Geom, frame: vector): vector
-	return if g.rotate90 % 2 == 1 then vector.create(frame.y, frame.x) else frame
+	return if g.rotate90 == "90" or g.rotate90 == "270" then vector.create(frame.y, frame.x) else frame
 end
 
-local function frames_landscape(orientation: number, pre: vector): boolean
-	return if orientation == ORIENTATION_LANDSCAPE then true elseif orientation == ORIENTATION_PORTRAIT then false else pre.x >= pre.y
+local function frames_landscape(orientation: Orientation, pre: vector): boolean
+	return if orientation == "auto" then pre.x >= pre.y else orientation == "landscape"
 end
 
-local function preset_width_over_height(aspect: number, orientation: number, pre: vector): number?
-	if aspect == ASPECT_FREE or aspect == ASPECT_PERSPECTIVE then
+local function locked_width_over_height(aspect: Aspect, orientation: Orientation, pre: vector): number?
+	if aspect == "free" or aspect == "perspective" then
 		return nil
 	end
-	local preset = PRESET_ASPECT_WIDTH_OVER_HEIGHT[aspect - FIRST_PRESET_ASPECT + 1]
-	local r = preset or r32(pre.x / math.max(pre.y, SMALLEST_FRAME_SIDE))
+	local r = WIDTH_OVER_HEIGHT_OF_PRESET[aspect] or r32(pre.x / math.max(pre.y, SMALLEST_FRAME_SIDE))
 	local landscape = frames_landscape(orientation, pre)
 	local inv = r32(1 / r)
 	return if landscape then math.max(r, inv) else math.min(r, inv)
@@ -247,7 +221,7 @@ local function effective_crop(g: Geom, pre: vector): Rect
 		math.clamp(finite_or(g.crop_max.y, pre.y), lo.y, pre.y)
 	)
 	local sw, sh = math.max(r32(hi.x - lo.x), SMALLEST_CROP_SIDE), math.max(r32(hi.y - lo.y), SMALLEST_CROP_SIDE)
-	local ar = preset_width_over_height(g.crop_aspect, g.orientation, pre)
+	local ar = locked_width_over_height(g.crop_aspect, g.orientation, pre)
 	if not ar then
 		return { min = lo, max = vector.create(lo.x + sw, lo.y + sh) }
 	end
@@ -277,7 +251,7 @@ type CornerPin = {
 }
 
 local function crop_quad(g: Geom, crop: Rect): Quad
-	local corners = if g.crop_aspect == ASPECT_PERSPECTIVE then g.crop_corners else CORNERS_OF_THE_RECT
+	local corners = if g.crop_aspect == "perspective" then g.crop_corners else CORNERS_OF_THE_RECT
 	local size = size_of(crop)
 	local quad: Quad = {}
 	for i, at in corners do
@@ -287,7 +261,7 @@ local function crop_quad(g: Geom, crop: Rect): Quad
 end
 
 local function corner_pin(g: Geom, crop: Rect): CornerPin?
-	if g.crop_aspect ~= ASPECT_PERSPECTIVE or g.crop_corners == CORNERS_OF_THE_RECT then
+	if g.crop_aspect ~= "perspective" or g.crop_corners == CORNERS_OF_THE_RECT then
 		return nil
 	end
 	local tl, tr, br, bl = table.unpack(g.crop_corners)
@@ -333,23 +307,23 @@ local function output_size(crop: Rect, pin: CornerPin?): vector
 	return if pin then pin.straightened else size_of(crop)
 end
 
-local function fwd_rotate90(p: vector, frame: vector, turns: number): vector
-	if turns == 1 then
+local function fwd_rotate90(p: vector, frame: vector, turn: Turn): vector
+	if turn == "90" then
 		return vector.create(frame.y - p.y, p.x)
-	elseif turns == 2 then
+	elseif turn == "180" then
 		return vector.create(frame.x - p.x, frame.y - p.y)
-	elseif turns == 3 then
+	elseif turn == "270" then
 		return vector.create(p.y, frame.x - p.x)
 	end
 	return p
 end
 
-local function inv_rotate90(q: vector, frame: vector, turns: number): vector
-	if turns == 1 then
+local function inv_rotate90(q: vector, frame: vector, turn: Turn): vector
+	if turn == "90" then
 		return vector.create(q.y, frame.y - q.x)
-	elseif turns == 2 then
+	elseif turn == "180" then
 		return vector.create(frame.x - q.x, frame.y - q.y)
-	elseif turns == 3 then
+	elseif turn == "270" then
 		return vector.create(frame.x - q.y, q.x)
 	end
 	return q
@@ -551,7 +525,7 @@ type Map = {
 	pre: vector,
 	crop: Rect,
 	pin: CornerPin?,
-	turns: number,
+	rotate90: Turn,
 	flip_h: boolean,
 	flip_v: boolean,
 }
@@ -565,7 +539,7 @@ local function map_of(g: Geom, frame: vector): Map
 		pre = pre,
 		crop = crop,
 		pin = corner_pin(g, crop),
-		turns = g.rotate90,
+		rotate90 = g.rotate90,
 		flip_h = g.flip_h,
 		flip_v = g.flip_v,
 	}
@@ -579,7 +553,7 @@ local function centred_output_before_crop_flips_and_turns(m: Map, out: vector): 
 	if m.flip_v then
 		q = vector.create(q.x, m.pre.y - q.y)
 	end
-	return inv_rotate90(q, m.frame, m.turns)
+	return inv_rotate90(q, m.frame, m.rotate90)
 end
 
 local function inverse_map(m: Map, out: vector): vector
@@ -587,7 +561,7 @@ local function inverse_map(m: Map, out: vector): vector
 end
 
 local function forward_map(m: Map, at: vector): vector
-	local q = fwd_rotate90(fwd_transform(at, m.warp), m.frame, m.turns)
+	local q = fwd_rotate90(fwd_transform(at, m.warp), m.frame, m.rotate90)
 	if m.flip_h then
 		q = vector.create(m.pre.x - q.x, q.y)
 	end
@@ -690,7 +664,7 @@ end
 local FIT_STEPS_PER_PERCENT = 100
 local FIT_BISECTION_STEPS = 16
 
-local function smallest_covering_scale_and_whether_it_covers(p: any, ctx: Ctx): (number, boolean)
+local function smallest_covering_scale_and_whether_it_covers(p: Params, ctx: Ctx): (number, boolean)
 	local frame = size_of(ctx.frame_pt)
 	local g = geom(p, ctx)
 	local warp = ctx.lens_warp
@@ -729,22 +703,8 @@ local function smallest_covering_scale_and_whether_it_covers(p: any, ctx: Ctx): 
 	return math.clamp(r32(math.ceil(r32(hi * FIT_STEPS_PER_PERCENT)) / FIT_STEPS_PER_PERCENT), 100, SCALE_PERCENT_MAX), true
 end
 
-local function stored_guides(p: any): { { start: vector, stop: vector, enabled: boolean } }
-	local out = {}
-	local list = p.geometry and p.geometry.guides
-	if type(list) ~= "table" then
-		return out
-	end
-	for _, v in list do
-		if type(v) == "table" and typeof(v.start) == "vector" and typeof(v["end"]) == "vector" then
-			table.insert(out, { start = v.start, stop = v["end"], enabled = v.enabled ~= false })
-		end
-	end
-	return out
-end
-
-local function residual(w: Warp, guide: { start: vector, stop: vector }, vertical: boolean): number
-	local a, b = fwd_transform(guide.start, w), fwd_transform(guide.stop, w)
+local function residual(w: Warp, guide: Guide, vertical: boolean): number
+	local a, b = fwd_transform(guide.start, w), fwd_transform(guide["end"], w)
 	if a == OUTSIDE_THE_INPUT or b == OUTSIDE_THE_INPUT then
 		return 1
 	end
@@ -766,14 +726,15 @@ end
 local function levenberg_marquardt_offsets_levelling_each_guide_to_its_nearer_axis(
 	base: Geom,
 	frame: vector,
-	guides: { { start: vector, stop: vector } }
+	guides: { Guide }
 ): (number, number, number)
 	local REG = REGULARISATION_KEEPING_AN_UNCONSTRAINED_OFFSET_SOLVABLE
 	local g = without_the_manual_sliders_that_rendering_adds_on_top(base)
 	local vertical = {}
 	local any_vertical, any_horizontal = false, false
 	for i, guide in guides do
-		local dx, dy = r32(guide.stop.x - guide.start.x), r32(guide.stop.y - guide.start.y)
+		local from, to = guide.start, guide["end"]
+		local dx, dy = r32(to.x - from.x), r32(to.y - from.y)
 		vertical[i] = math.abs(dy) >= math.abs(dx)
 		any_vertical = any_vertical or vertical[i]
 		any_horizontal = any_horizontal or not vertical[i]
@@ -887,20 +848,16 @@ local function levenberg_marquardt_offsets_levelling_each_guide_to_its_nearer_ax
 	return r32(x[1]), r32(x[2]), r32(x[3])
 end
 
-local function copy_open_to_set_and_its_writes(p: any): (any, Writes)
-	local function open(t: any): any
-		if type(t) ~= "table" then
-			return t
-		end
-		local copy = {}
-		for k, v in t do
-			copy[k] = v
-		end
-		return copy
+local function open_to_set<T>(read_only: T): T
+	local copy = {}
+	for key, value in read_only :: any do
+		copy[key] = value
 	end
-	local q = open(p)
-	q.crop, q.geometry = open(p.crop), open(p.geometry)
-	return q, {}
+	return copy :: any
+end
+
+local function copy_open_to_set_and_its_writes(p: Params): (Params, Writes)
+	return { crop = open_to_set(p.crop), geometry = open_to_set(p.geometry) }, {}
 end
 
 local function set(q: any, writes: Writes, group: string, key: string, v: any)
@@ -908,15 +865,12 @@ local function set(q: any, writes: Writes, group: string, key: string, v: any)
 	writes[group .. "." .. key] = v
 end
 
-local function guided_offsets_solved_or_cleared_when_no_guide_is_shown(q: any, writes: Writes, ctx: Ctx, solve: boolean)
+local function guided_offsets_solved_or_cleared_when_no_guide_is_shown(q: Params, writes: Writes, ctx: Ctx, solve: boolean)
 	local shown = {}
-	for _, guide in stored_guides(q) do
+	for _, guide in q.geometry.guides do
 		if guide.enabled then
 			table.insert(shown, guide)
 		end
-	end
-	if not q.geometry then
-		return
 	end
 	local v, h, r = 0, 0, 0
 	if #shown > 0 then
@@ -1009,14 +963,11 @@ function hooks.drag(p: Params, ctx: Ctx, id: string, at: vector): Writes?
 	local g = geom_with(p, FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN)
 	local pre = pre_crop_frame(g, size_of(ctx.frame_pt))
 	local r = effective_crop(g, pre)
-	if not p.crop then
-		return nil
-	end
 	if id == "rect" then
 		return crop_box_centred_at_keeping_its_size_inside_the_frame(r, pre, at)
 	end
 	local corner = table.find(CORNER_HANDLES, id)
-	if corner and g.crop_aspect == ASPECT_PERSPECTIVE then
+	if corner and g.crop_aspect == "perspective" then
 		return corner_dragged_on_its_own(g, r, pre, corner, at)
 	end
 	local opposite_corner, sx, sy
@@ -1036,7 +987,7 @@ function hooks.drag(p: Params, ctx: Ctx, id: string, at: vector): Writes?
 	local min_side = smallest_crop_side(pre)
 	local w = math.clamp(r32(r32(at.x - opposite_corner.x) * sx), math.min(min_side, max_w), max_w)
 	local h = math.clamp(r32(r32(at.y - opposite_corner.y) * sy), math.min(min_side, max_h), max_h)
-	local ar = preset_width_over_height(g.crop_aspect, g.orientation, pre)
+	local ar = locked_width_over_height(g.crop_aspect, g.orientation, pre)
 	if ar then
 		local t_max = math.min(r32(max_w / ar), max_h)
 		local t_min = math.min(math.max(r32(min_side / ar), min_side), t_max)
@@ -1065,7 +1016,7 @@ end
 
 local FULL_FRAME_NOISE = r32(1e-5)
 
-local function a_crop_covering_the_whole_frame_is_at_its_default(q: any, writes: Writes, frame: vector)
+local function a_crop_covering_the_whole_frame_is_at_its_default(q: Params, writes: Writes, frame: vector)
 	local g = geom_with(q, FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN)
 	local pre = pre_crop_frame(g, frame)
 	local noise = r32(FULL_FRAME_NOISE * math.max(pre.x, pre.y))
@@ -1075,25 +1026,22 @@ local function a_crop_covering_the_whole_frame_is_at_its_default(q: any, writes:
 	end
 end
 
-local function the_first_guide_zeroes_the_manual_sliders(q: any, writes: Writes, path: string, was: any?)
-	local first_guide = path == "geometry.guides" and (was == nil or #was == 0) and #stored_guides(q) > 0
-	if not (first_guide and q.geometry) then
+local function the_first_guide_zeroes_the_manual_sliders(q: Params, writes: Writes, path: string, was: any?)
+	local first_guide = path == "geometry.guides" and (was == nil or #was == 0) and #q.geometry.guides > 0
+	if not first_guide then
 		return
 	end
 	set(q, writes, "geometry", "vertical", 0)
 	set(q, writes, "geometry", "horizontal", 0)
 	set(q, writes, "geometry", "rotate", 0)
-	if q.crop then
-		set(q, writes, "crop", "straighten", 0)
-	end
+	set(q, writes, "crop", "straighten", 0)
 end
 
-local function straighten_shows_geometry_rotate(q: any, writes: Writes, path: string)
-	local crop, geo = q.crop, q.geometry
-	if (path == "crop" or path == "crop.straighten") and geo then
-		set(q, writes, "geometry", "rotate", float(crop, "straighten", 0))
-	elseif (path == "geometry" or path == "geometry.rotate") and crop then
-		set(q, writes, "crop", "straighten", float(geo, "rotate", 0))
+local function straighten_shows_geometry_rotate(q: Params, writes: Writes, path: string)
+	if path == "crop" or path == "crop.straighten" then
+		set(q, writes, "geometry", "rotate", q.crop.straighten)
+	elseif path == "geometry" or path == "geometry.rotate" then
+		set(q, writes, "crop", "straighten", q.geometry.rotate)
 	end
 end
 
@@ -1118,7 +1066,7 @@ local function mirrored_corners(quad: Quad, left_to_right: boolean): Quad
 	return swapped
 end
 
-local function a_flip_mirrors_the_crop_so_the_same_content_stays_framed(q: any, writes: Writes, path: string, frame: vector)
+local function a_flip_mirrors_the_crop_so_the_same_content_stays_framed(q: Params, writes: Writes, path: string, frame: vector)
 	local g = geom_with(q, FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN)
 	local pre = pre_crop_frame(g, frame)
 	local lo, hi = g.crop_min, g.crop_max
@@ -1133,24 +1081,24 @@ local function a_flip_mirrors_the_crop_so_the_same_content_stays_framed(q: any, 
 	set(q, writes, "crop", "corners", corners_by_key(mirrored_corners(g.crop_corners, path == "crop.flip_h")))
 end
 
-local function constrain_crop_keeps_scale_at_the_fit(q: any, writes: Writes, path: string, ctx: Ctx)
+local function constrain_crop_keeps_scale_at_the_fit(q: Params, writes: Writes, path: string, ctx: Ctx)
 	local geo = q.geometry
-	local constrain = geo.constrain ~= false
+	local constrain = geo.constrain
 	if path == "geometry.constrain" then
 		set(q, writes, "geometry", "scale", if constrain then (smallest_covering_scale_and_whether_it_covers(q, ctx)) else 100)
 		set(q, writes, "geometry", "scale_manual", false)
 	elseif path == "geometry.scale" then
-		local sc = float(geo, "scale", 100)
-		local manual = sc ~= 100
+		local chosen = geo.scale
+		local manual = chosen ~= 100
 		set(q, writes, "geometry", "scale_manual", manual)
 		if not manual and constrain then
 			set(q, writes, "geometry", "scale", (smallest_covering_scale_and_whether_it_covers(q, ctx)))
-		elseif manual and constrain and sc < (smallest_covering_scale_and_whether_it_covers(q, ctx)) then
+		elseif manual and constrain and chosen < (smallest_covering_scale_and_whether_it_covers(q, ctx)) then
 			local lowered_below_the_fit_by_hand_turns_it_off = false
 			set(q, writes, "geometry", "constrain", lowered_below_the_fit_by_hand_turns_it_off)
 		end
 	elseif path == "crop.rect" then
-		local written_in_the_crop_view_which_shows_the_photo_at_100_percent = constrain and float(geo, "scale", 100) > 100
+		local written_in_the_crop_view_which_shows_the_photo_at_100_percent = constrain and geo.scale > 100
 		if written_in_the_crop_view_which_shows_the_photo_at_100_percent then
 			set(q, writes, "geometry", "scale", 100)
 			set(q, writes, "geometry", "scale_manual", false)
@@ -1172,13 +1120,13 @@ function hooks.on_change(p: Params, ctx: Ctx, path: string, was: any?): Writes?
 	straighten_shows_geometry_rotate(q, writes, path)
 	if path == "geometry" then
 		return writes
-	elseif path == "crop.rotate90" and q.crop then
+	elseif path == "crop.rotate90" then
 		local the_rect_lived_in_the_old_orientation = full_frame_crop_rect()
 		set(q, writes, "crop", "rect", the_rect_lived_in_the_old_orientation)
 		set(q, writes, "crop", "corners", corners_by_key(CORNERS_OF_THE_RECT))
-	elseif (path == "crop.flip_h" or path == "crop.flip_v") and q.crop then
+	elseif path == "crop.flip_h" or path == "crop.flip_v" then
 		a_flip_mirrors_the_crop_so_the_same_content_stays_framed(q, writes, path, frame)
-	elseif path == "crop.rect" and q.crop then
+	elseif path == "crop.rect" then
 		a_crop_covering_the_whole_frame_is_at_its_default(q, writes, frame)
 	end
 	local only_the_guides_and_distortion_before_the_keystone_move_where_a_guide_lands =
@@ -1189,18 +1137,15 @@ function hooks.on_change(p: Params, ctx: Ctx, path: string, was: any?): Writes?
 		ctx,
 		only_the_guides_and_distortion_before_the_keystone_move_where_a_guide_lands
 	)
-	if q.geometry then
-		constrain_crop_keeps_scale_at_the_fit(q, writes, path, ctx)
-	end
+	constrain_crop_keeps_scale_at_the_fit(q, writes, path, ctx)
 	return writes
 end
 
-local function zoomed_by_constrain(p: any): boolean
-	local geo = p.geometry
-	return geo ~= nil and geo.constrain ~= false and float(geo, "scale", PERCENT) > PERCENT
+local function zoomed_by_constrain(p: Params): boolean
+	return p.geometry.constrain and p.geometry.scale > PERCENT
 end
 
-local function the_constrain_zoom_undone(q: any, writes: Writes)
+local function the_constrain_zoom_undone(q: Params, writes: Writes)
 	if zoomed_by_constrain(q) then
 		set(q, writes, "geometry", "scale", PERCENT)
 		set(q, writes, "geometry", "scale_manual", false)
@@ -1210,10 +1155,8 @@ end
 function hooks.uncropped(p: Params): Writes
 	local q, writes = copy_open_to_set_and_its_writes(p)
 	the_constrain_zoom_undone(q, writes)
-	if q.crop then
-		set(q, writes, "crop", "rect", full_frame_crop_rect())
-		set(q, writes, "crop", "aspect", ASPECT_KEYS[ASPECT_FREE + 1])
-	end
+	set(q, writes, "crop", "rect", full_frame_crop_rect())
+	set(q, writes, "crop", "aspect", "free")
 	return writes
 end
 
@@ -1227,7 +1170,7 @@ local function shift_into(lo: number, hi: number, extent: number): number
 end
 
 function hooks.cropping(p: Params, ctx: Ctx): Writes?
-	if not (p.crop and zoomed_by_constrain(p)) then
+	if not zoomed_by_constrain(p) then
 		return nil
 	end
 	local g = geom_with(p, FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN)
@@ -1259,8 +1202,7 @@ function hooks.cropping(p: Params, ctx: Ctx): Writes?
 end
 
 function hooks.cropped(p: Params, ctx: Ctx): Writes?
-	local geo = p.geometry
-	if not geo or geo.constrain == false then
+	if not p.geometry.constrain then
 		return nil
 	end
 	if covers_crop(geom(p, ctx), size_of(ctx.frame_pt), ctx.lens_warp) then
@@ -1272,11 +1214,11 @@ end
 
 function hooks.on_ctx_change(p: Params, ctx: Ctx): Writes?
 	local geo = p.geometry
-	if not geo or geo.constrain == false then
+	if not geo.constrain then
 		return nil
 	end
 	local q, writes = copy_open_to_set_and_its_writes(p)
-	local scale_chosen_by_hand = if geo.scale_manual then float(geo, "scale", PERCENT) else nil
+	local scale_chosen_by_hand = if geo.scale_manual then geo.scale else nil
 	local fit, covered = smallest_covering_scale_and_whether_it_covers(q, ctx)
 	set(q, writes, "geometry", "scale", fit)
 	set(q, writes, "geometry", "scale_manual", false)
@@ -1290,8 +1232,7 @@ function hooks.on_ctx_change(p: Params, ctx: Ctx): Writes?
 end
 
 function hooks.fill_blocked(p: Params, ctx: Ctx): string?
-	local geo = p.geometry
-	if not geo or geo.constrain ~= false then
+	if p.geometry.constrain then
 		return nil
 	end
 	local at_the_largest_scale = table.clone(geom(p, ctx))
@@ -1306,57 +1247,63 @@ function hooks.framings(p: Params, ctx: Ctx): { [string]: Framing }
 	local g = geom_with(p, FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN)
 	local pre = pre_crop_frame(g, size_of(ctx.frame_pt))
 	local out: { [string]: Framing } = {}
-	for i, key in ASPECT_KEYS do
-		out[key] = {
-			width_over_height = preset_width_over_height(i - 1, g.orientation, pre),
+	for _, aspect in ASPECTS do
+		out[aspect] = {
+			width_over_height = locked_width_over_height(aspect, g.orientation, pre),
 			landscape = frames_landscape(g.orientation, pre),
 		}
 	end
 	return out
 end
 
-local function geometry_but_straighten_and_constrain_is_untouched(p: any): boolean
-	local g = geom_with(p, FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN)
-	return g.distortion == 0
-		and total_vertical(g) == 0
-		and total_horizontal(g) == 0
-		and g.aspect == 0
-		and g.offset_x == 0
-		and g.offset_y == 0
-		and #stored_guides(p) == 0
-		and not g.scale_manual
+local function saved_float(t: any, key: string, default: number): number
+	local v = if t then t[key] else nil
+	return if type(v) == "number" then r32(v) else default
 end
 
-local function clamped_float(t: any, key: string, default: number, param: string): number
-	return prism.clamped(param, float(t, key, default))
+local function saved_bool(t: any, key: string, default: boolean): boolean
+	local v = if t then t[key] else nil
+	return if type(v) == "boolean" then v else default
+end
+
+local function saved_float_clamped_to(param: string, t: any, key: string): number
+	return prism.clamped(param, saved_float(t, key, 0))
+end
+
+local function option_of_saved_key_or_index(saved: any, options: { string }): string
+	local index = if type(saved) == "table" then saved.unresolved_enum_index else nil
+	if type(index) == "number" then
+		return options[math.min(index + 1, #options)]
+	end
+	return if table.find(options, saved) then saved else options[1]
 end
 
 local function v1_groups_become_crop_and_geometry_constrained_like_v1s_auto_crop(p: any): Writes
 	local crop, rot, persp = p.crop or {}, p.rotate or {}, p.perspective or {}
-	local aspect = math.min(enum_index_from_key_or_unnamed_saved_index(crop.aspect, ASPECTS) or 0, 7)
-	local orientation = if bool(crop, "portrait", false) then 2 elseif aspect >= 2 then 1 else 0
-	local rotate = math.clamp(r32(float(rot, "straighten", 0) + float(persp, "rotate", 0)), -45, 45)
-	local turns = math.min(enum_index_from_key_or_unnamed_saved_index(rot.rotate90, TURNS) or 0, 3)
+	local aspect = option_of_saved_key_or_index(crop.aspect, ASPECTS)
+	local locks_a_preset = WIDTH_OVER_HEIGHT_OF_PRESET[aspect] ~= nil
+	local orientation = if saved_bool(crop, "portrait", false) then "portrait" elseif locks_a_preset then "landscape" else "auto"
+	local rotate = math.clamp(r32(saved_float(rot, "straighten", 0) + saved_float(persp, "rotate", 0)), -45, 45)
 	return {
 		crop = {
 			rect = if type(crop.rect) == "table" then crop.rect else full_frame_crop_rect(),
-			aspect = ASPECT_KEYS[aspect + 1],
-			orientation = ORIENTATION_KEYS[orientation + 1],
+			aspect = aspect,
+			orientation = orientation,
 			straighten = rotate,
-			rotate90 = TURN_KEYS[turns + 1],
-			flip_h = bool(rot, "flip_h", false),
-			flip_v = bool(rot, "flip_v", false),
+			rotate90 = option_of_saved_key_or_index(rot.rotate90, TURNS),
+			flip_h = saved_bool(rot, "flip_h", false),
+			flip_v = saved_bool(rot, "flip_v", false),
 			constrain = true,
 		},
 		geometry = {
 			distortion = 0,
-			vertical = clamped_float(persp, "vertical", 0, "geometry.vertical"),
-			horizontal = clamped_float(persp, "horizontal", 0, "geometry.horizontal"),
+			vertical = saved_float_clamped_to("geometry.vertical", persp, "vertical"),
+			horizontal = saved_float_clamped_to("geometry.horizontal", persp, "horizontal"),
 			rotate = rotate,
-			aspect = clamped_float(persp, "aspect", 0, "geometry.aspect"),
-			scale = math.clamp(float(persp, "scale", 100), SCALE_PERCENT_MIN, SCALE_PERCENT_MAX),
-			offset_x = clamped_float(persp, "offset_x", 0, "geometry.offset_x"),
-			offset_y = clamped_float(persp, "offset_y", 0, "geometry.offset_y"),
+			aspect = saved_float_clamped_to("geometry.aspect", persp, "aspect"),
+			scale = math.clamp(saved_float(persp, "scale", 100), SCALE_PERCENT_MIN, SCALE_PERCENT_MAX),
+			offset_x = saved_float_clamped_to("geometry.offset_x", persp, "offset_x"),
+			offset_y = saved_float_clamped_to("geometry.offset_y", persp, "offset_y"),
 		},
 	}
 end
@@ -1394,11 +1341,26 @@ local function v4_guides_are_all_shown(p: any): Writes?
 	return writes
 end
 
+local function saved_geometry_but_straighten_and_constrain_is_untouched(geo: any): boolean
+	local function saved(key: string): number
+		return saved_float(geo, key, 0)
+	end
+	return saved("distortion") == 0
+		and saved("vertical") + saved("guide_vertical") == 0
+		and saved("horizontal") + saved("guide_horizontal") == 0
+		and saved("aspect") == 0
+		and saved("offset_x") == 0
+		and saved("offset_y") == 0
+		and (geo.guides == nil or #geo.guides == 0)
+		and not saved_bool(geo, "scale_manual", false)
+end
+
 local function v5_constrained_an_untouched_geometry_whatever_constrain_said(p: any): Writes?
-	if not p.geometry then
+	local geo = p.geometry
+	if not geo then
 		return nil
 	end
-	return { ["geometry.constrain"] = geometry_but_straighten_and_constrain_is_untouched(p) or p.geometry.constrain == true }
+	return { ["geometry.constrain"] = saved_geometry_but_straighten_and_constrain_is_untouched(geo) or geo.constrain == true }
 end
 
 local function v6_a_rect_covering_every_frame_is_the_full_frame_default(p: any): Writes?
