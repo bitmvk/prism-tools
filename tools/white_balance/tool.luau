@@ -58,8 +58,8 @@ end
 local function moving_temp_or_tint(p: Params, ctx: Ctx, moved: string): Writes?
 	local at_as_shot = p.mode == "as_shot"
 	local temperature, tint = white_custom_adapts_from(ctx)
-	local next_temperature = if at_as_shot and moved ~= "temperature" then temperature else p.temperature or NEUTRAL_TEMPERATURE
-	local next_tint = if at_as_shot and moved ~= "tint" then tint else p.tint or NO_TINT
+	local next_temperature = if at_as_shot and moved ~= "temperature" then temperature else p.temperature
+	local next_tint = if at_as_shot and moved ~= "tint" then tint else p.tint
 	local back_at_the_as_shot_white = next_temperature == temperature and next_tint == tint
 	if back_at_the_as_shot_white then
 		local writes = as_shot_saves_nothing_photo_specific()
