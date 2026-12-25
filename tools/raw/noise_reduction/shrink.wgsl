@@ -23,19 +23,23 @@ fn shrunk(level: i32, band: f32, energy: f32, sites: f32, p: Params) -> Removed 
     return Removed(band * (1.0 - kept), removed_variance);
 }
 
+fn band_at(level: i32, s: Stabiliser, finer: texture_2d<f32>, smoother: texture_2d<f32>, site: vec2i) -> f32 {
+    return light_smoothed_up_to(level - 1, s, finer, site) - textureLoad(smoother, site, 0).r;
+}
+
 fn removed_from_band(
     level: i32, px: vec2i, p: Params, plane: ColorPlane, s: Stabiliser, finer: texture_2d<f32>, smoother: texture_2d<f32>
 ) -> Removed {
     let spacing = spacing_of_level(level);
-    var centre = 0.0;
-    var energy = 0.0;
-    var sites = 0.0;
+    let centre = band_at(level, s, finer, smoother, px);
+    var energy = centre * centre;
+    var sites = 1.0;
     for (var y = -1; y <= 1; y++) {
         for (var x = -1; x <= 1; x++) {
+            if (x == 0 && y == 0) { continue; }
             let site = same_color_site(smoother, px, vec2i(x, y) * spacing);
             if (on_the_plane(plane, site)) {
-                let band = light_smoothed_up_to(level - 1, s, finer, site) - textureLoad(smoother, site, 0).r;
-                if (x == 0 && y == 0) { centre = band; }
+                let band = band_at(level, s, finer, smoother, site);
                 energy += band * band;
                 sites += 1.0;
             }
