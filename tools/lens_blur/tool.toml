@@ -22,14 +22,16 @@ writes = { name = "surroundings", scale = 0.125, format = "rgba32f" }
 
 [[kind.passes]]
 name = "surroundings_h"
-wgsl = "surroundings_h.wgsl"
+wgsl = "surroundings_mean.wgsl"
+constants = { STEP_X = 1, STEP_Y = 0 }
 when = ["highlights"]
 reads = ["surroundings"]
 writes = { name = "surroundings_h", scale = 0.125, format = "rgba32f" }
 
 [[kind.passes]]
 name = "surroundings_v"
-wgsl = "surroundings_v.wgsl"
+wgsl = "surroundings_mean.wgsl"
+constants = { STEP_X = 0, STEP_Y = 1 }
 when = ["highlights"]
 reads = ["surroundings_h"]
 writes = { name = "surroundings_v", scale = 0.125, format = "rgba32f" }
@@ -74,37 +76,43 @@ writes = { name = "eighth", scale = 0.125, format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_1_real"
-wgsl = "disc/row_1_real.wgsl"
+wgsl = "disc/row.wgsl"
+constants = { COMPONENT = 0, PART = 0 }
 reads = ["eighth"]
 writes = { name = "real_1", scale = 0.125, format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_1_imaginary"
-wgsl = "disc/row_1_imaginary.wgsl"
+wgsl = "disc/row.wgsl"
+constants = { COMPONENT = 0, PART = 1 }
 reads = ["eighth"]
 writes = { name = "imaginary_1", scale = 0.125, format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_2_real"
-wgsl = "disc/row_2_real.wgsl"
+wgsl = "disc/row.wgsl"
+constants = { COMPONENT = 1, PART = 0 }
 reads = ["eighth"]
 writes = { name = "real_2", scale = 0.125, format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_2_imaginary"
-wgsl = "disc/row_2_imaginary.wgsl"
+wgsl = "disc/row.wgsl"
+constants = { COMPONENT = 1, PART = 1 }
 reads = ["eighth"]
 writes = { name = "imaginary_2", scale = 0.125, format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_3_real"
-wgsl = "disc/row_3_real.wgsl"
+wgsl = "disc/row.wgsl"
+constants = { COMPONENT = 2, PART = 0 }
 reads = ["eighth"]
 writes = { name = "real_3", scale = 0.125, format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_3_imaginary"
-wgsl = "disc/row_3_imaginary.wgsl"
+wgsl = "disc/row.wgsl"
+constants = { COMPONENT = 2, PART = 1 }
 reads = ["eighth"]
 writes = { name = "imaginary_3", scale = 0.125, format = "rgba32f" }
 

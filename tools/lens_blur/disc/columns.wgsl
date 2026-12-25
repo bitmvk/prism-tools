@@ -10,7 +10,7 @@ fn light_under_the_square_of(line_of_waves: vec2f, component: DiscComponent) -> 
     return vec2f(real_part, imaginary_part);
 }
 
-fn with_column_of_waves(so_far: DiscSoFar, real: texture_2d<f32>, imaginary: texture_2d<f32>, px: vec2i, radius: f32, which: i32) -> DiscSoFar {
+fn with_column_of_waves(so_far: DiscSoFar, real: texture_2d<f32>, imaginary: texture_2d<f32>, px: vec2i, radius: f32, which: u32) -> DiscSoFar {
     let component = disc_component(which);
     let reach = disc_taps_each_side(radius);
     var real_sum = vec4f(0.0);
@@ -42,8 +42,8 @@ fn run(
     if (times_smaller_for(p.radius) != MOST_TIMES_SMALLER) { return vec4f(0.0); }
     let radius = p.radius / f32(MOST_TIMES_SMALLER);
     var disc = DiscSoFar(vec4f(0.0), 0.0);
-    disc = with_column_of_waves(disc, real_1, imaginary_1, ctx.px, radius, 0);
-    disc = with_column_of_waves(disc, real_2, imaginary_2, ctx.px, radius, 1);
-    disc = with_column_of_waves(disc, real_3, imaginary_3, ctx.px, radius, 2);
+    disc = with_column_of_waves(disc, real_1, imaginary_1, ctx.px, radius, 0u);
+    disc = with_column_of_waves(disc, real_2, imaginary_2, ctx.px, radius, 1u);
+    disc = with_column_of_waves(disc, real_3, imaginary_3, ctx.px, radius, 2u);
     return disc.light / disc.light_under_the_kernel;
 }

@@ -2,12 +2,10 @@ const KERNEL_REACH_IN_RADII: f32 = 1.2;
 
 struct DiscComponent { decay: f32, turn: f32, real_share: f32, imaginary_share: f32 }
 
-const DISC_COMPONENTS: i32 = 3;
-
-fn disc_component(which: i32) -> DiscComponent {
+fn disc_component(which: u32) -> DiscComponent {
     switch which {
-        case 0: { return DiscComponent(3.495160, 1.804083, -0.473370, 11.462479); }
-        case 1: { return DiscComponent(3.058919, 5.837722, 1.802987, -2.479154); }
+        case 0u: { return DiscComponent(3.495160, 1.804083, -0.473370, 11.462479); }
+        case 1u: { return DiscComponent(3.058919, 5.837722, 1.802987, -2.479154); }
         default: { return DiscComponent(2.199062, 10.497341, -0.357063, -0.112991); }
     }
 }

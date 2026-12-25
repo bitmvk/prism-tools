@@ -29,7 +29,8 @@ when = ["tone.highlights", "tone.shadows"]
 
 [[kind.passes]]
 name = "zone_lines_v"
-wgsl = "zone_lines_v.wgsl"
+wgsl = "shared/passes/base_lines_v.wgsl"
+constants = { FLAT_VARIANCE = 0.25 }
 reach = { source_px = 28, render_px = 2, along = "y" }
 reads = ["moments"]
 writes = { name = "lines", scale = 0.25, format = "rgba32f" }
@@ -37,7 +38,8 @@ when = ["tone.highlights", "tone.shadows"]
 
 [[kind.passes]]
 name = "zone_smooth_h"
-wgsl = "shared/passes/base_smooth_h.wgsl"
+wgsl = "shared/passes/base_smooth.wgsl"
+constants = { STEP_X = 1, STEP_Y = 0 }
 reach = { source_px = 28, render_px = 2, along = "x" }
 reads = ["lines"]
 writes = { name = "lines_h", scale = 0.25, format = "rgba32f" }
@@ -45,7 +47,8 @@ when = ["tone.highlights", "tone.shadows"]
 
 [[kind.passes]]
 name = "zone_smooth_v"
-wgsl = "shared/passes/base_smooth_v.wgsl"
+wgsl = "shared/passes/base_smooth.wgsl"
+constants = { STEP_X = 0, STEP_Y = 1 }
 reach = { source_px = 28, render_px = 2, along = "y" }
 reads = ["lines_h"]
 writes = { name = "lines_smooth", scale = 0.25, format = "rgba32f" }

@@ -1,0 +1,5 @@
+#include "shared/edge_aware_base.wgsl"
+
+fn run(ctx: PassCtx, p: Params, moments: texture_2d<f32>) -> vec4f {
+    return base_line_through_window(base_window_mean(moments, ctx.px, vec2i(0, 1)).xy, FLAT_VARIANCE);
+}

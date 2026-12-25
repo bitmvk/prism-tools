@@ -27,13 +27,15 @@ writes = { name = "coarse", format = "r32f", scale = 0.5 }
 
 [[kind.passes]]
 name = "coarse_h"
-wgsl = "coarse_h.wgsl"
+wgsl = "coarse_blur.wgsl"
+constants = { STEP_X = 1, STEP_Y = 0 }
 reads = ["coarse"]
 writes = { name = "coarse_h", format = "r32f", scale = 0.5 }
 
 [[kind.passes]]
 name = "coarse_v"
-wgsl = "coarse_v.wgsl"
+wgsl = "coarse_blur.wgsl"
+constants = { STEP_X = 0, STEP_Y = 1 }
 reads = ["coarse_h"]
 writes = { name = "coarse_v", format = "r32f", scale = 0.5 }
 
@@ -52,7 +54,8 @@ when = ["edge_aware"]
 
 [[kind.passes]]
 name = "guided_h"
-wgsl = "guided_h.wgsl"
+wgsl = "guided_blur.wgsl"
+constants = { STEP_X = 1, STEP_Y = 0 }
 reads = ["moments"]
 writes = { name = "moments_h", format = "rgba32f", scale = 0.25 }
 when = ["edge_aware"]
@@ -66,14 +69,16 @@ when = ["edge_aware"]
 
 [[kind.passes]]
 name = "guided_line_h"
-wgsl = "guided_line_h.wgsl"
+wgsl = "guided_blur.wgsl"
+constants = { STEP_X = 1, STEP_Y = 0 }
 reads = ["line"]
 writes = { name = "line_h", format = "rgba32f", scale = 0.25 }
 when = ["edge_aware"]
 
 [[kind.passes]]
 name = "guided_line_v"
-wgsl = "guided_line_v.wgsl"
+wgsl = "guided_blur.wgsl"
+constants = { STEP_X = 0, STEP_Y = 1 }
 reads = ["line_h"]
 writes = { name = "line_v", format = "rgba32f", scale = 0.25 }
 when = ["edge_aware"]

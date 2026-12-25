@@ -25,42 +25,48 @@ writes = { name = "smooth_0", format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_1"
-wgsl = "levels/row_1.wgsl"
+wgsl = "smooth.wgsl"
+constants = { STEP_X = 1, STEP_Y = 0 }
 reach = { render_px = 2, along = "x" }
 reads = ["smooth_0"]
 writes = { name = "half_smooth_1", format = "rgba32f" }
 
 [[kind.passes]]
 name = "column_1"
-wgsl = "levels/column_1.wgsl"
+wgsl = "smooth.wgsl"
+constants = { STEP_X = 0, STEP_Y = 1 }
 reach = { render_px = 2, along = "y" }
 reads = ["half_smooth_1"]
 writes = { name = "smooth_1", format = "rgba32f" }
 
 [[kind.passes]]
 name = "energy_1"
-wgsl = "levels/energy_1.wgsl"
+wgsl = "energy_of_level.wgsl"
+constants = { LEVEL = 1 }
 reach = { render_px = 1 }
 reads = ["smooth_0", "smooth_1"]
 writes = { name = "energy_1", format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_2"
-wgsl = "levels/row_2.wgsl"
+wgsl = "smooth.wgsl"
+constants = { STEP_X = 2, STEP_Y = 0 }
 reach = { render_px = 4, along = "x" }
 reads = ["smooth_1"]
 writes = { name = "half_smooth_2", format = "rgba32f" }
 
 [[kind.passes]]
 name = "column_2"
-wgsl = "levels/column_2.wgsl"
+wgsl = "smooth.wgsl"
+constants = { STEP_X = 0, STEP_Y = 2 }
 reach = { render_px = 4, along = "y" }
 reads = ["half_smooth_2"]
 writes = { name = "smooth_2", format = "rgba32f" }
 
 [[kind.passes]]
 name = "energy_2"
-wgsl = "levels/energy_2.wgsl"
+wgsl = "energy_of_level.wgsl"
+constants = { LEVEL = 2 }
 reach = { render_px = 2 }
 reads = ["smooth_1", "smooth_2"]
 writes = { name = "energy_2", format = "rgba32f" }
@@ -81,28 +87,32 @@ writes = { name = "pixel_noise", format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_3"
-wgsl = "levels/row_3.wgsl"
+wgsl = "smooth.wgsl"
+constants = { STEP_X = 4, STEP_Y = 0 }
 reach = { render_px = 8, along = "x" }
 reads = ["smooth_2"]
 writes = { name = "half_smooth_3", format = "rgba32f" }
 
 [[kind.passes]]
 name = "column_3"
-wgsl = "levels/column_3.wgsl"
+wgsl = "smooth.wgsl"
+constants = { STEP_X = 0, STEP_Y = 4 }
 reach = { render_px = 8, along = "y" }
 reads = ["half_smooth_3"]
 writes = { name = "smooth_3", format = "rgba32f" }
 
 [[kind.passes]]
 name = "row_4"
-wgsl = "levels/row_4.wgsl"
+wgsl = "smooth.wgsl"
+constants = { STEP_X = 8, STEP_Y = 0 }
 reach = { render_px = 16, along = "x" }
 reads = ["smooth_3"]
 writes = { name = "half_smooth_4", format = "rgba32f" }
 
 [[kind.passes]]
 name = "column_4"
-wgsl = "levels/column_4.wgsl"
+wgsl = "smooth.wgsl"
+constants = { STEP_X = 0, STEP_Y = 8 }
 reach = { render_px = 16, along = "y" }
 reads = ["half_smooth_4"]
 writes = { name = "smooth_4", format = "rgba32f" }

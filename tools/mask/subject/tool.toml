@@ -29,14 +29,16 @@ writes = { name = "guide", format = "rgba16f" }
 
 [[kind.passes]]
 name = "cell_guide_h"
-wgsl = "cell_guide_h.wgsl"
+wgsl = "cell_guide.wgsl"
+constants = { STEP_X = 1, STEP_Y = 0 }
 reach = { render_px = 7, along = "x" }
 reads = ["guide"]
 writes = { name = "cell_guide_h", format = "rgba32f" }
 
 [[kind.passes]]
 name = "cell_guide_v"
-wgsl = "cell_guide_v.wgsl"
+wgsl = "cell_guide.wgsl"
+constants = { STEP_X = 0, STEP_Y = 1 }
 reach = { render_px = 7, along = "y" }
 reads = ["cell_guide_h"]
 writes = { name = "cell_guide", format = "rgba32f" }
@@ -55,7 +57,8 @@ writes = { name = "refined", format = "r32f" }
 
 [[kind.passes]]
 name = "shift_h"
-wgsl = "shift_h.wgsl"
+wgsl = "shift.wgsl"
+constants = { STEP_X = 1, STEP_Y = 0 }
 reach = { hook = true, along = "x" }
 reads = ["refined"]
 writes = { name = "shift_h", format = "r32f" }
@@ -63,7 +66,8 @@ when = ["shift"]
 
 [[kind.passes]]
 name = "shift_v"
-wgsl = "shift_v.wgsl"
+wgsl = "shift.wgsl"
+constants = { STEP_X = 0, STEP_Y = 1 }
 reach = { hook = true, along = "y" }
 reads = ["shift_h"]
 writes = { name = "shifted", format = "r32f" }
@@ -72,7 +76,8 @@ fallback = "refined"
 
 [[kind.passes]]
 name = "feather_h"
-wgsl = "feather_h.wgsl"
+wgsl = "feather.wgsl"
+constants = { STEP_X = 1, STEP_Y = 0 }
 reach = { param = "feather", times = 1.5, render_px = 2, along = "x" }
 reads = ["shifted"]
 writes = { name = "feather_h", format = "r32f" }
@@ -80,7 +85,8 @@ when = ["feather"]
 
 [[kind.passes]]
 name = "feather_v"
-wgsl = "feather_v.wgsl"
+wgsl = "feather.wgsl"
+constants = { STEP_X = 0, STEP_Y = 1 }
 reach = { param = "feather", times = 1.5, render_px = 2, along = "y" }
 reads = ["feather_h"]
 writes = { name = "feathered", format = "r32f" }
