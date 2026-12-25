@@ -5,8 +5,9 @@ python3 -I -c 'import tomllib' 2>/dev/null || { echo "$(basename "$0") needs pyt
 usage() {
   cat <<'USAGE'
 usage: ./release.sh [--upload]
-Packs every tool under tools/ into <id>.zip and writes tools.json to dist/v<VERSION>/. With
---upload, creates the GitHub release v<VERSION> if needed and uploads them.
+Fails if the code has a comment. Then packs every tool under tools/ into <id>.zip and writes
+tools.json to dist/v<VERSION>/. With --upload, creates the GitHub release v<VERSION> if needed
+and uploads them.
 
 A tool whose zip is the same as in the previous release keeps that release's rev, `released` and
 oldest app. A changed or new tool takes the next rev, this VERSION, and needs the app version
@@ -25,6 +26,9 @@ done
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
+python3 -B -m unittest discover -s scripts
+python3 -I scripts/deny_comments.py
+
 VERSION="$(tr -d '[:space:]' < VERSION)"
 OLDEST_APP="$(tr -d '[:space:]' < OLDEST_APP)"
 TAG="v$VERSION"
@@ -36,94 +40,14 @@ trap 'rm -rf "$WORK"' EXIT
 
 RELEASES="$(gh release list --repo "$REPO" --limit 30 --json tagName --jq '.[].tagName')"
 PREV_TAG="$(printf '%s\n' "$RELEASES" | grep -vxF "$TAG" | head -n 1 || true)"
-PREV_INDEX=""
+PREVIOUS_INDEX=()
 if [ -n "$PREV_TAG" ]; then
   gh release download "$PREV_TAG" --repo "$REPO" --pattern tools.json --dir "$WORK"
-  PREV_INDEX="$WORK/tools.json"
+  PREVIOUS_INDEX=(--previous-index "$WORK/tools.json")
   echo "previous release: $PREV_TAG"
 fi
 
-python3 -I - "$ROOT/tools" "$OUT" "$REPO" "$VERSION" "$OLDEST_APP" "$PREV_INDEX" <<'PY'
-import hashlib, json, re, sys, tomllib, urllib.parse, zipfile
-from pathlib import Path
-
-tools, out = Path(sys.argv[1]), Path(sys.argv[2])
-repo, version, oldest_app, prev_index = sys.argv[3:7]
-NAMESPACE = "bitmvk"
-SHARED_MODULES_DIR = "shared"
-APP_CORE_MODULES_DIR = "core"
-INCLUDE = re.compile(r'^\s*#include\s+"?([^"\s]+)"?\s*$', re.M)
-FIXED_TIME = (1980, 1, 1, 0, 0, 0)
-REGULAR_FILE_MODE = 0o100644
-
-
-def files_with_shared_modules(package):
-    files = {p.relative_to(package).as_posix(): p for p in package.rglob("*") if p.is_file()}
-    unread = [p for p in files.values() if p.suffix == ".wgsl"]
-    while unread:
-        wgsl = unread.pop()
-        for include in INCLUDE.findall(wgsl.read_text()):
-            first_dir = include.split("/")[0]
-            if include in files or first_dir == APP_CORE_MODULES_DIR:
-                continue
-            if first_dir != SHARED_MODULES_DIR:
-                sys.exit(f"{wgsl}: #include `{include}` is neither in the package nor a shared module")
-            files[include] = tools / include
-            unread.append(files[include])
-    return files
-
-
-def newer(a, b):
-    return [int(n) for n in a.split(".")] > [int(n) for n in b.split(".")]
-
-
-previous = {}
-if prev_index:
-    previous = {t["id"]: t for t in json.loads(Path(prev_index).read_text())["tools"]}
-    last_released = max((t["released"] for t in previous.values()), key=lambda v: [int(n) for n in v.split(".")])
-    if not newer(version, last_released):
-        sys.exit(f"VERSION {version} must be above {last_released}, the last release that changed a tool")
-
-entries = []
-for manifest in sorted(tools.rglob("tool.toml")):
-    tool = tomllib.loads(manifest.read_text())
-    tool_id = tool["id"]
-    if not tool_id.startswith(NAMESPACE + "."):
-        sys.exit(f"{manifest}: `{tool_id}` is outside the `{NAMESPACE}` namespace")
-    zip_path = out / f"{tool_id}.zip"
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_STORED) as z:
-        for name, path in sorted(files_with_shared_modules(manifest.parent).items()):
-            info = zipfile.ZipInfo(name, FIXED_TIME)
-            info.external_attr = REGULAR_FILE_MODE << 16
-            z.writestr(info, path.read_bytes())
-    data = zip_path.read_bytes()
-    sha256 = hashlib.sha256(data).hexdigest()
-    old = previous.get(tool_id)
-    unchanged = old is not None and old["sha256"] == sha256
-    if unchanged:
-        stated = {k: old[k] for k in ("rev", "released", "requires")}
-    else:
-        stated = {
-            "rev": old["rev"] + 1 if old else 1,
-            "released": version,
-            "requires": {"package": tool["package"], "app": oldest_app},
-        }
-    entry = {
-        "id": tool_id,
-        **stated,
-        "name": tool["name"],
-        "zip": f"https://github.com/{repo}/releases/download/{urllib.parse.quote(f'v{version}', safe='')}/{tool_id}.zip",
-        "sha256": sha256,
-        "bytes": len(data),
-    }
-    if "category" in tool:
-        entry["category"] = tool["category"]
-    entries.append(entry)
-    print(f"{tool_id}: rev {entry['rev']}{' (unchanged)' if unchanged else ''}, {len(data)} bytes")
-
-index = {"format": 1, "name": "Prism Tools", "namespace": NAMESPACE, "tools": entries}
-(out / "tools.json").write_text(json.dumps(index, indent=2) + "\n")
-PY
+python3 -I scripts/pack.py --out "$OUT" --repo "$REPO" --version "$VERSION" --oldest-app "$OLDEST_APP" "${PREVIOUS_INDEX[@]}"
 
 if [ "$UPLOAD" = 1 ]; then
   gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" --repo "$REPO" --title "$TAG" --notes "Tools for Prism."
