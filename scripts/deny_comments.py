@@ -28,7 +28,7 @@ ONE_LINE_STRINGS = r""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'"""
 INCLUDE_LINE = r'^\s*#include[^\n]*?"[^"\n]*"'
 LUAU_LONG_STRING = r"(?<!--)\[(?P<level>=*)\[.*?\](?P=level)\]"
 LUAU_INTERPOLATED_STRING = r"`(?:\\.|[^`\\])*`"
-LUAU_COMMENT_BUT_NOT_DIRECTIVE = r"--(?!!\w)"
+LUAU_DIRECTIVE_LINE = r"^--!(?:strict|nonstrict|nocheck|native|optimize [0-2])$"
 TOML_MULTILINE_STRINGS = r'"""(?:\\.|[^\\])*?"""|\'\'\'.*?\'\'\''
 TOML_LITERAL_STRING = r"'[^'\n]*'"
 TOML_BASIC_STRING = r'"(?:\\.|[^"\\\n])*"'
@@ -39,8 +39,8 @@ SHELL_COMMENT_AT_WORD_START = r"(?<![^\s;&|()])#"
 COMMENT_LINES_BY_EXTENSION = {
     ".wgsl": outside_strings(INCLUDE_LINE, r"//|/\*"),
     ".luau": outside_strings(
-        f"{LUAU_LONG_STRING}|{ONE_LINE_STRINGS}|{LUAU_INTERPOLATED_STRING}",
-        LUAU_COMMENT_BUT_NOT_DIRECTIVE,
+        f"{LUAU_DIRECTIVE_LINE}|{LUAU_LONG_STRING}|{ONE_LINE_STRINGS}|{LUAU_INTERPOLATED_STRING}",
+        "--",
     ),
     ".toml": outside_strings(f"{TOML_MULTILINE_STRINGS}|{TOML_BASIC_STRING}|{TOML_LITERAL_STRING}", "#"),
     ".sh": outside_strings(f"{SHELL_HEREDOC}|{SHELL_STRINGS}", SHELL_COMMENT_AT_WORD_START),

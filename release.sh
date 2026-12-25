@@ -26,8 +26,8 @@ done
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
-python3 -B -m unittest discover -s scripts
 python3 -I scripts/deny_comments.py
+python3 -B -m unittest discover -s scripts
 
 VERSION="$(tr -d '[:space:]' < VERSION)"
 OLDEST_APP="$(tr -d '[:space:]' < OLDEST_APP)"

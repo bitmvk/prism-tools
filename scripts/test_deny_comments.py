@@ -22,6 +22,9 @@ class CommentLines(unittest.TestCase):
     def test_a_luau_directive_is_not_a_comment(self):
         self.assert_comments(".luau", "--!strict\nreturn {}\n", [])
 
+    def test_a_luau_comment_that_only_looks_like_a_directive_is_found(self):
+        self.assert_comments(".luau", "--!because\n--!strict -- c\nlocal a = 1 --!strict\n", [1, 2, 3])
+
     def test_a_luau_negated_operand_is_not_a_comment(self):
         self.assert_comments(".luau", "return a - -b\n", [])
 
