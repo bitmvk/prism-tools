@@ -1,9 +1,9 @@
 #include "core/falloff.wgsl"
 #include "core/oklab.wgsl"
+#include "shared/channels.wgsl"
 
 const NARROWEST_EDGE_RENDER_PX = 1.0;
 const MOST_FLOW_WITH_A_FINITE_DEPTH = 0.99999;
-const BRIGHTER_THAN_ANY_SCENE = 65504.0;
 const SEED_TAP_COUNT = 5;
 const SEED_TAPS = array<vec2i, SEED_TAP_COUNT>(vec2i(0, 0), vec2i(-1, -1), vec2i(1, -1), vec2i(-1, 1), vec2i(1, 1));
 const OKLAB_DISTANCE_LEFT_UNPAINTED = 0.12;
@@ -46,8 +46,7 @@ fn depth_added_by(dab: CoreDab, pos: vec2f) -> f32 {
 
 fn image_oklab(px: vec2i) -> vec3f {
     let rgb = core_load(core_input, px).rgb;
-    let finite = all(rgb == rgb) && all(abs(rgb) < vec3f(BRIGHTER_THAN_ANY_SCENE));
-    return select(vec3f(0.0), core_to_oklab(max(rgb, vec3f(0.0))), finite);
+    return select(vec3f(0.0), core_to_oklab(max(rgb, vec3f(0.0))), all_numbers_below(LARGEST_HALF_FLOAT, rgb));
 }
 
 fn image_under_dab(dab: CoreDab, p: Params) -> vec4f {
