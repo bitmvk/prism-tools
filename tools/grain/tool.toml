@@ -14,7 +14,7 @@ output = "out"
 
 [[kind.passes]]
 name = "cover"
-wgsl = "cover.wgsl"
+wgsl = "shared/passes/cover.wgsl"
 reads = ["coverage"]
 writes = { name = "covered", format = "rgba32f" }
 

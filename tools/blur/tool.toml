@@ -93,7 +93,7 @@ writes = { name = "eighth_v", scale = 0.125, format = "rgba32f" }
 
 [[kind.passes]]
 name = "cover"
-wgsl = "cover.wgsl"
+wgsl = "shared/passes/cover.wgsl"
 when = { hook = true }
 reads = ["coverage"]
 writes = { name = "covered", format = "rgba32f" }
