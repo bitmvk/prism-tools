@@ -1,4 +1,4 @@
-package = 7
+package = 8
 id = "bitmvk.mask.luminance"
 version = 1
 name = "Luminance Range"

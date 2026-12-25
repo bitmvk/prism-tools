@@ -1,4 +1,4 @@
-package = 7
+package = 8
 id = "bitmvk.demosaic.lmmse"
 version = 1
 name = "Directional LMMSE (Bayer)"
