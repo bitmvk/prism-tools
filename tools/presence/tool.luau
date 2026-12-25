@@ -177,31 +177,18 @@ local function haze_and_guide_per_pixel(img: Image, w: number, h: number, air: {
 	return haze, guide
 end
 
-local function negated(img: Image, w: number, h: number): Image
-	local out = prism.blob(w, h, 1, "f32")
-	local line = buffer.create(w * F32_BYTES)
-	for y, row in img:rows() do
-		for x = 0, w - 1 do
-			buffer.writef32(line, x * F32_BYTES, -buffer.readf32(row, x * F32_BYTES))
-		end
-		out:set_row(y, line)
-	end
-	return out
-end
-
-local function negated_without_specks_and_with_outlines_restored(haze: Image, w: number, h: number): Image
+local function without_specks_and_with_outlines_restored(haze: Image, w: number, h: number): Image
 	local radius = patch_radius(w, h)
-	local lowest_around = prism.min_filter(haze, radius)
-	return prism.min_filter(negated(lowest_around, w, h), radius)
+	return prism.max_filter(prism.min_filter(haze, radius), radius)
 end
 
-local function window_moments_per_cell(negated_haze: Image, guide: buffer, w: number, h: number): Image
+local function window_moments_per_cell(per_pixel_haze: Image, guide: buffer, w: number, h: number): Image
 	local moments = prism.blob(w, h, 4, "f32")
 	local line = buffer.create(w * RGBA_F32_BYTES)
-	for y, row in negated_haze:rows() do
+	for y, row in per_pixel_haze:rows() do
 		for x = 0, w - 1 do
 			local at = x * RGBA_F32_BYTES
-			local haze = -buffer.readf32(row, x * F32_BYTES)
+			local haze = buffer.readf32(row, x * F32_BYTES)
 			local g = buffer.readf32(guide, (y * w + x) * F32_BYTES)
 			buffer.writef32(line, at, g)
 			buffer.writef32(line, at + F32_BYTES, haze)
@@ -236,8 +223,8 @@ end
 
 local function haze_lines_over_guide(img: Image, w: number, h: number, air: { number }): { number }
 	local per_pixel_haze, guide = haze_and_guide_per_pixel(img, w, h, air)
-	local negated_haze = negated_without_specks_and_with_outlines_restored(per_pixel_haze, w, h)
-	local lines = lines_through_windows(window_moments_per_cell(negated_haze, guide, w, h))
+	local haze = without_specks_and_with_outlines_restored(per_pixel_haze, w, h)
+	local lines = lines_through_windows(window_moments_per_cell(haze, guide, w, h))
 	local cells_w, cells_h = lines:size()
 	local map = table.create(2 + 2 * cells_w * cells_h, 0)
 	map[1], map[2] = cells_w, cells_h
