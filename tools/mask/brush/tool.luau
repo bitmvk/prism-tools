@@ -1,7 +1,6 @@
 --!strict
 type Params = { strokes: { Stroke }, size: number, feather: number, flow: number, mode: "brush" | "erase" }
 
-local f32 = prism.f32
 local hooks: Hooks<Params> = {}
 
 function hooks.stroke(p: Params, ctx: Ctx, ev: StrokeEvent): (Stroke | StrokePoint)?

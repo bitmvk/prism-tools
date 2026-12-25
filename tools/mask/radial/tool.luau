@@ -1,7 +1,6 @@
 --!strict
 type Params = { center: vector, radius_x: number, radius_y: number, angle: number, feather: number }
 
-local f32 = prism.f32
 local hooks: Hooks<Params> = {}
 
 local ROTATION_HANDLE_GAP_ABOVE_TOP_PT = f32(0.04)

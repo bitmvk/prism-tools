@@ -1,7 +1,6 @@
 --!strict
 type Params = { radius: number, highlights: number }
 
-local f32 = prism.f32
 local hooks: Hooks<Params> = {}
 
 local TIMES_SMALLER_OF_PASS = table.freeze({

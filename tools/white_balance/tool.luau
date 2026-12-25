@@ -4,7 +4,6 @@ type Mode = "as_shot" | "custom" | Light
 type White = { temperature: number, tint: number }
 type Params = { mode: Mode, temperature: number, tint: number }
 
-local f32 = prism.f32
 local hooks: Hooks<Params> = {}
 
 local NEUTRAL_TEMPERATURE, NO_TINT = 6500, 0

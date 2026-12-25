@@ -35,17 +35,9 @@ type Quad = { vector }
 
 local hooks: Hooks<Params> = {}
 
-local function rounded_to_f32_without_a_host_call(x: number): number
-	local components_are_f32 = vector.create(x, 0, 0)
-	return components_are_f32.x
-end
-local r32 = rounded_to_f32_without_a_host_call
-
-local FULL_FRAME_DIAGONAL_MM = r32(43.266615)
-local LENS_FOCAL_MAX = 1000
 local OUTSIDE_THE_INPUT = vector.create(OUTSIDE_THE_INPUT_COORDINATE, OUTSIDE_THE_INPUT_COORDINATE)
 local SCALE_PERCENT_MIN, SCALE_PERCENT_MAX = 50, 400
-local F32_RAD_PER_DEG = r32(r32(math.pi) / 180)
+local F32_RAD_PER_DEG = f32(f32(math.pi) / 180)
 local MIN_POSITIVE = 1.1754943508222875e-38
 
 local PRESET_ASPECTS: { Aspect } = table.freeze({ "1_1", "4_5", "5_7", "3_4", "2_3", "9_16" })
@@ -66,8 +58,8 @@ local CORNERS_OF_THE_RECT: Quad = table.freeze({ vector.create(0, 0), vector.cre
 local TURNS: { Turn } = table.freeze({ "0", "90", "180", "270" })
 
 local function sin_cos(degrees: number): (number, number)
-	local a = r32(degrees * F32_RAD_PER_DEG)
-	return r32(math.sin(a)), r32(math.cos(a))
+	local a = f32(degrees * F32_RAD_PER_DEG)
+	return f32(math.sin(a)), f32(math.cos(a))
 end
 
 type Geom = {
@@ -148,22 +140,13 @@ local function size_of(r: Rect): vector
 end
 
 local function keystone_focal_in_long_edges(ctx: Ctx, frame_with_the_sensors_aspect: vector): number
-	local lens = ctx.lens
-	if not lens or not lens.focal_length or not lens.crop_factor then
+	local of_diagonal = ctx.focal_per_sensor_diagonal
+	if of_diagonal == 0 then
 		return FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN
 	end
-	local mm, crop = r32(lens.focal_length), r32(lens.crop_factor)
-	if not (mm > 0 and crop > 0 and mm < math.huge and crop < math.huge) then
-		return FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN
-	end
-	local sensor_diagonal_mm = r32(FULL_FRAME_DIAGONAL_MM / crop)
-	local of_diagonal = math.min(r32(mm / sensor_diagonal_mm), LENS_FOCAL_MAX)
 	local w, h = frame_with_the_sensors_aspect.x, frame_with_the_sensors_aspect.y
-	local focal = r32(r32(of_diagonal * r32(math.sqrt(w * w + h * h))) / math.max(w, h, r32(1e-6)))
-	if focal - focal == 0 then
-		return math.clamp(focal, FOCAL_MIN, FOCAL_MAX)
-	end
-	return FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN
+	local focal = f32(f32(of_diagonal * f32(math.sqrt(w * w + h * h))) / math.max(w, h, f32(1e-6)))
+	return math.clamp(focal, FOCAL_MIN, FOCAL_MAX)
 end
 
 local function geom(p: Params, ctx: Ctx): Geom
@@ -171,15 +154,15 @@ local function geom(p: Params, ctx: Ctx): Geom
 end
 
 local function total_vertical(g: Geom): number
-	return math.clamp(r32(g.vertical + g.guide_vertical), -VERTICAL_RANGE, VERTICAL_RANGE)
+	return math.clamp(f32(g.vertical + g.guide_vertical), -VERTICAL_RANGE, VERTICAL_RANGE)
 end
 
 local function total_horizontal(g: Geom): number
-	return math.clamp(r32(g.horizontal + g.guide_horizontal), -HORIZONTAL_RANGE, HORIZONTAL_RANGE)
+	return math.clamp(f32(g.horizontal + g.guide_horizontal), -HORIZONTAL_RANGE, HORIZONTAL_RANGE)
 end
 
 local function total_rotate(g: Geom): number
-	return math.clamp(r32(g.rotate + g.guide_rotate), -ROTATE_RANGE, ROTATE_RANGE)
+	return math.clamp(f32(g.rotate + g.guide_rotate), -ROTATE_RANGE, ROTATE_RANGE)
 end
 
 local function warp_is_identity_whatever_the_scale(g: Geom): boolean
@@ -208,9 +191,9 @@ local function locked_width_over_height(aspect: Aspect, orientation: Orientation
 	if aspect == "free" or aspect == "perspective" then
 		return nil
 	end
-	local r = WIDTH_OVER_HEIGHT_OF_PRESET[aspect] or r32(pre.x / math.max(pre.y, SMALLEST_FRAME_SIDE))
+	local r = WIDTH_OVER_HEIGHT_OF_PRESET[aspect] or f32(pre.x / math.max(pre.y, SMALLEST_FRAME_SIDE))
 	local landscape = frames_landscape(orientation, pre)
-	local inv = r32(1 / r)
+	local inv = f32(1 / r)
 	return if landscape then math.max(r, inv) else math.min(r, inv)
 end
 
@@ -227,23 +210,23 @@ local function effective_crop(g: Geom, pre: vector): Rect
 		math.clamp(finite_or(g.crop_max.x, pre.x), lo.x, pre.x),
 		math.clamp(finite_or(g.crop_max.y, pre.y), lo.y, pre.y)
 	)
-	local sw, sh = math.max(r32(hi.x - lo.x), SMALLEST_CROP_SIDE), math.max(r32(hi.y - lo.y), SMALLEST_CROP_SIDE)
+	local sw, sh = math.max(f32(hi.x - lo.x), SMALLEST_CROP_SIDE), math.max(f32(hi.y - lo.y), SMALLEST_CROP_SIDE)
 	local ar = locked_width_over_height(g.crop_aspect, g.orientation, pre)
 	if not ar then
 		return { min = lo, max = vector.create(lo.x + sw, lo.y + sh) }
 	end
-	local cur = r32(sw / sh)
-	if math.abs(r32(cur - ar)) <= r32(ASPECT_MATCH_TOLERANCE * math.max(ar, 1)) then
+	local cur = f32(sw / sh)
+	if math.abs(f32(cur - ar)) <= f32(ASPECT_MATCH_TOLERANCE * math.max(ar, 1)) then
 		return { min = lo, max = vector.create(lo.x + sw, lo.y + sh) }
 	end
-	local cx, cy = r32(r32(lo.x + hi.x) * 0.5), r32(r32(lo.y + hi.y) * 0.5)
+	local cx, cy = f32(f32(lo.x + hi.x) * 0.5), f32(f32(lo.y + hi.y) * 0.5)
 	local fw, fh
 	if cur > ar then
-		fw, fh = r32(sh * ar), sh
+		fw, fh = f32(sh * ar), sh
 	else
-		fw, fh = sw, r32(sw / ar)
+		fw, fh = sw, f32(sw / ar)
 	end
-	local hw, hh = r32(fw * 0.5), r32(fh * 0.5)
+	local hw, hh = f32(fw * 0.5), f32(fh * 0.5)
 	return { min = vector.create(cx - hw, cy - hh), max = vector.create(cx + hw, cy + hh) }
 end
 
@@ -394,32 +377,32 @@ local function warp_of(g: Geom, frame: vector): Warp
 		cr = 1,
 		inverse_sr = 0,
 		inverse_cr = 1,
-		aspect_stretch = r32(2 ^ r32(g.aspect / ASPECT_PERCENT_PER_STOP)),
-		scale = math.max(r32(g.scale / PERCENT), SMALLEST_SCALE_FRACTION),
-		offset_x = r32(g.offset_x / OFFSET_PERCENT_PER_LONG_EDGE),
-		offset_y = r32(g.offset_y / OFFSET_PERCENT_PER_LONG_EDGE),
+		aspect_stretch = f32(2 ^ f32(g.aspect / ASPECT_PERCENT_PER_STOP)),
+		scale = math.max(f32(g.scale / PERCENT), SMALLEST_SCALE_FRACTION),
+		offset_x = f32(g.offset_x / OFFSET_PERCENT_PER_LONG_EDGE),
+		offset_y = f32(g.offset_y / OFFSET_PERCENT_PER_LONG_EDGE),
 	}
 	if w.distortion then
-		local k = r32(r32(-g.distortion / PERCENT) * DISTORT_MAX_K)
+		local k = f32(f32(-g.distortion / PERCENT) * DISTORT_MAX_K)
 		w.k = k
-		w.half_diagonal_squared = r32(r32(r32(r32(frame.x * frame.x) + r32(frame.y * frame.y)) * 0.25) / r32(d * d))
-		w.three_k = r32(3 * k)
+		w.half_diagonal_squared = f32(f32(f32(f32(frame.x * frame.x) + f32(frame.y * frame.y)) * 0.25) / f32(d * d))
+		w.three_k = f32(3 * k)
 		if k < 0 then
-			local r_max = r32(math.sqrt(r32(1 / r32(-3 * k))))
+			local r_max = f32(math.sqrt(f32(1 / f32(-3 * k))))
 			w.monotone_branch_ends_at_r = r_max
-			w.monotone_branch_end_maps_to_r = r32(r_max * r32(1 + r32(r32(k * r_max) * r_max)))
+			w.monotone_branch_end_maps_to_r = f32(r_max * f32(1 + f32(f32(k * r_max) * r_max)))
 		end
 	end
 	local vertical, horizontal = total_vertical(g), total_horizontal(g)
 	if vertical ~= 0 or horizontal ~= 0 then
-		local sa, ca = sin_cos(r32(r32(vertical / PERCENT) * PERSP_MAX_DEG))
-		local sb, cb = sin_cos(r32(r32(horizontal / PERCENT) * PERSP_MAX_DEG))
+		local sa, ca = sin_cos(f32(f32(vertical / PERCENT) * PERSP_MAX_DEG))
+		local sb, cb = sin_cos(f32(f32(horizontal / PERCENT) * PERSP_MAX_DEG))
 		local f = g.focal
 		w.keystone = true
 		w.sa, w.ca, w.sb, w.cb = sa, ca, sb, cb
-		w.inverse_keystone_x = r32(sb / r32(f * cb))
-		w.inverse_keystone_y = r32(sa / r32(r32(f * ca) * cb))
-		w.inverse_keystone_xy = r32(r32(sa * sb) / r32(ca * cb))
+		w.inverse_keystone_x = f32(sb / f32(f * cb))
+		w.inverse_keystone_y = f32(sa / f32(f32(f * ca) * cb))
+		w.inverse_keystone_xy = f32(f32(sa * sb) / f32(ca * cb))
 	end
 	local rotate = total_rotate(g)
 	if rotate ~= 0 then
@@ -436,10 +419,10 @@ local function distorted_radius_on_the_monotone_branch(w: Warp, ri: number): num
 	local k, r_max, k3 = w.k, w.monotone_branch_ends_at_r, w.three_k
 	local r = math.min(ri, r_max)
 	for _ = 1, NEWTON_STEPS do
-		local f = r32(r32(r * r32(1 + r32(r32(k * r) * r))) - ri)
-		local df = r32(1 + r32(r32(k3 * r) * r))
-		local nxt = math.clamp(r32(r - r32(f / math.max(df, r32(1e-6)))), 0, r_max)
-		if math.abs(r32(nxt - r)) <= r32(r32(1e-7) * math.max(r, 1)) then
+		local f = f32(f32(r * f32(1 + f32(f32(k * r) * r))) - ri)
+		local df = f32(1 + f32(f32(k3 * r) * r))
+		local nxt = math.clamp(f32(r - f32(f / math.max(df, f32(1e-6)))), 0, r_max)
+		if math.abs(f32(nxt - r)) <= f32(f32(1e-7) * math.max(r, 1)) then
 			return nxt
 		end
 		r = nxt
@@ -452,54 +435,54 @@ local function fwd_transform(p: vector, w: Warp): vector
 		return p
 	end
 	local d = w.long_edge
-	local ux, uy = r32(r32(p.x - w.cx) / d), r32(r32(p.y - w.cy) / d)
+	local ux, uy = f32(f32(p.x - w.cx) / d), f32(f32(p.y - w.cy) / d)
 
 	if w.distortion then
-		local ri = r32(math.sqrt(r32(r32(r32(ux * ux) + r32(uy * uy)) / w.half_diagonal_squared)))
+		local ri = f32(math.sqrt(f32(f32(f32(ux * ux) + f32(uy * uy)) / w.half_diagonal_squared)))
 		if ri > 0 then
 			if w.k < 0 and ri >= w.monotone_branch_end_maps_to_r then
 				return OUTSIDE_THE_INPUT
 			end
-			local s = r32(distorted_radius_on_the_monotone_branch(w, ri) / ri)
-			ux, uy = r32(ux * s), r32(uy * s)
+			local s = f32(distorted_radius_on_the_monotone_branch(w, ri) / ri)
+			ux, uy = f32(ux * s), f32(uy * s)
 		end
 	end
 
 	if w.keystone then
 		local sa, ca, sb, cb = w.sa, w.ca, w.sb, w.cb
-		local h = r32(1 + r32(r32(r32(sb * ux) + r32(r32(sa * cb) * uy)) / w.focal))
+		local h = f32(1 + f32(f32(f32(sb * ux) + f32(f32(sa * cb) * uy)) / w.focal))
 		if h <= KEYSTONE_HORIZON then
 			return OUTSIDE_THE_INPUT
 		end
-		ux, uy = r32(r32(r32(cb * ux) - r32(r32(sa * sb) * uy)) / h), r32(r32(ca * uy) / h)
+		ux, uy = f32(f32(f32(cb * ux) - f32(f32(sa * sb) * uy)) / h), f32(f32(ca * uy) / h)
 	end
 
 	if w.rotate then
 		local sr, cr = w.sr, w.cr
-		ux, uy = r32(r32(ux * cr) - r32(uy * sr)), r32(r32(ux * sr) + r32(uy * cr))
+		ux, uy = f32(f32(ux * cr) - f32(uy * sr)), f32(f32(ux * sr) + f32(uy * cr))
 	end
 
-	ux = r32(r32(r32(ux * w.aspect_stretch) * w.scale) + w.offset_x)
-	uy = r32(r32(r32(uy / w.aspect_stretch) * w.scale) + w.offset_y)
-	return vector.create(w.cx + r32(ux * d), w.cy + r32(uy * d))
+	ux = f32(f32(f32(ux * w.aspect_stretch) * w.scale) + w.offset_x)
+	uy = f32(f32(f32(uy / w.aspect_stretch) * w.scale) + w.offset_y)
+	return vector.create(w.cx + f32(ux * d), w.cy + f32(uy * d))
 end
 
 local function centred_before_undistorting_nil_past_the_keystone_horizon(q: vector, w: Warp): vector?
 	local d = w.long_edge
-	local ux, uy = r32(r32(q.x - w.cx) / d), r32(r32(q.y - w.cy) / d)
-	ux = r32(r32(ux - w.offset_x) / w.scale)
-	uy = r32(r32(uy - w.offset_y) / w.scale)
-	ux, uy = r32(ux / w.aspect_stretch), r32(uy * w.aspect_stretch)
+	local ux, uy = f32(f32(q.x - w.cx) / d), f32(f32(q.y - w.cy) / d)
+	ux = f32(f32(ux - w.offset_x) / w.scale)
+	uy = f32(f32(uy - w.offset_y) / w.scale)
+	ux, uy = f32(ux / w.aspect_stretch), f32(uy * w.aspect_stretch)
 	if w.rotate then
 		local sr, cr = w.inverse_sr, w.inverse_cr
-		ux, uy = r32(r32(ux * cr) - r32(uy * sr)), r32(r32(ux * sr) + r32(uy * cr))
+		ux, uy = f32(f32(ux * cr) - f32(uy * sr)), f32(f32(ux * sr) + f32(uy * cr))
 	end
 	if w.keystone then
-		local h = r32(r32(1 - r32(w.inverse_keystone_x * ux)) - r32(w.inverse_keystone_y * uy))
+		local h = f32(f32(1 - f32(w.inverse_keystone_x * ux)) - f32(w.inverse_keystone_y * uy))
 		if h <= KEYSTONE_HORIZON then
 			return nil
 		end
-		ux, uy = r32(r32(r32(ux / w.cb) + r32(w.inverse_keystone_xy * uy)) / h), r32(r32(uy / w.ca) / h)
+		ux, uy = f32(f32(f32(ux / w.cb) + f32(w.inverse_keystone_xy * uy)) / h), f32(f32(uy / w.ca) / h)
 	end
 	return vector.create(ux, uy)
 end
@@ -508,14 +491,14 @@ local function undistort(u: vector, w: Warp): vector
 	local ux, uy = u.x, u.y
 	if w.distortion then
 		local k = w.k
-		local r2 = r32(r32(r32(ux * ux) + r32(uy * uy)) / w.half_diagonal_squared)
-		if k < 0 and r32(r2 * r32(-3 * k)) >= 1 then
+		local r2 = f32(f32(f32(ux * ux) + f32(uy * uy)) / w.half_diagonal_squared)
+		if k < 0 and f32(r2 * f32(-3 * k)) >= 1 then
 			return OUTSIDE_THE_INPUT
 		end
-		local s = r32(1 + r32(k * r2))
-		ux, uy = r32(ux * s), r32(uy * s)
+		local s = f32(1 + f32(k * r2))
+		ux, uy = f32(ux * s), f32(uy * s)
 	end
-	return vector.create(w.cx + r32(ux * w.long_edge), w.cy + r32(uy * w.long_edge))
+	return vector.create(w.cx + f32(ux * w.long_edge), w.cy + f32(uy * w.long_edge))
 end
 
 local function inv_transform(q: vector, w: Warp): vector
@@ -583,21 +566,21 @@ local GREEN_PLANE = 2
 local function green_plane_maps_inside_the_frame(warp: any, size: vector, p: vector): boolean
 	local c = vector.create(warp.centre.x * size.x, warp.centre.y * size.y)
 	local d = p - c
-	local mx, my = math.max(c.x, r32(size.x - c.x)), math.max(c.y, r32(size.y - c.y))
-	local m = math.max(r32(math.sqrt(r32(r32(mx * mx) + r32(my * my)))), MIN_POSITIVE)
-	local r = r32(r32(math.sqrt(r32(r32(d.x * d.x) + r32(d.y * d.y)))) / m)
+	local mx, my = math.max(c.x, f32(size.x - c.x)), math.max(c.y, f32(size.y - c.y))
+	local m = math.max(f32(math.sqrt(f32(f32(mx * mx) + f32(my * my)))), MIN_POSITIVE)
+	local r = f32(f32(math.sqrt(f32(f32(d.x * d.x) + f32(d.y * d.y)))) / m)
 	local t = warp.ratios[GREEN_PLANE]
 	local n = #t
 	local k
 	if n < 2 then
-		k = if n == 1 then r32(t[1]) else 1
+		k = if n == 1 then f32(t[1]) else 1
 	else
-		local x = r32(math.clamp(r, 0, 1) * (n - 1))
+		local x = f32(math.clamp(r, 0, 1) * (n - 1))
 		local i = math.min(if x == x then math.floor(x) else 0, n - 2)
-		local a, b = r32(t[i + 1]), r32(t[i + 2])
-		k = r32(a + r32(r32(b - a) * r32(x - i)))
+		local a, b = f32(t[i + 1]), f32(t[i + 2])
+		k = f32(a + f32(f32(b - a) * f32(x - i)))
 	end
-	local q = vector.create(c.x + r32(d.x * k), c.y + r32(d.y * k))
+	local q = vector.create(c.x + f32(d.x * k), c.y + f32(d.y * k))
 	return q.x >= 0 and q.y >= 0 and q.x <= size.x and q.y <= size.y
 end
 
@@ -623,8 +606,8 @@ local function covered_where_the_straight_centred_edge_crosses_the_distortion_ax
 	for axis = 1, 2 do
 		local pa, pb = if axis == 1 then ua.x else ua.y, if axis == 1 then ub.x else ub.y
 		if (pa > 0) ~= (pb > 0) and pa ~= pb then
-			local t = r32(pa / r32(pa - pb))
-			local cross = vector.create(ua.x + r32(t * r32(ub.x - ua.x)), ua.y + r32(t * r32(ub.y - ua.y)))
+			local t = f32(pa / f32(pa - pb))
+			local cross = vector.create(ua.x + f32(t * f32(ub.x - ua.x)), ua.y + f32(t * f32(ub.y - ua.y)))
 			if not inside(undistort(cross, m.warp)) then
 				return false
 			end
@@ -638,8 +621,8 @@ local function covers_crop(g: Geom, frame: vector, warp: any): boolean
 	local m = map_of(g, frame)
 	local size = output_size(m.crop, m.pin)
 	local w, h = size.x, size.y
-	local tol = r32(r32(1e-5) * math.max(frame.x, frame.y))
-	local max_x, max_y = r32(frame.x + tol), r32(frame.y + tol)
+	local tol = f32(f32(1e-5) * math.max(frame.x, frame.y))
+	local max_x, max_y = f32(frame.x + tol), f32(frame.y + tol)
 	local function inside(q: vector): boolean
 		return q.x >= -tol and q.y >= -tol and q.x <= max_x and q.y <= max_y and (not warp or green_plane_maps_inside_the_frame(warp, frame, q))
 	end
@@ -656,8 +639,8 @@ local function covers_crop(g: Geom, frame: vector, warp: any): boolean
 		local a, b = corners[e], corners[e % 4 + 1]
 		local ab = b - a
 		for i = 0, N do
-			local t = r32(i / N)
-			if not inside(inverse_map(m, vector.create(a.x + r32(t * ab.x), a.y + r32(t * ab.y)))) then
+			local t = f32(i / N)
+			if not inside(inverse_map(m, vector.create(a.x + f32(t * ab.x), a.y + f32(t * ab.y)))) then
 				return false
 			end
 		end
@@ -700,14 +683,14 @@ local function smallest_covering_scale_and_whether_it_covers(p: Params, ctx: Ctx
 		end
 	end
 	for _ = 1, FIT_BISECTION_STEPS do
-		local mid = r32(r32(lo + hi) * 0.5)
+		local mid = f32(f32(lo + hi) * 0.5)
 		if covers(mid) then
 			hi = mid
 		else
 			lo = mid
 		end
 	end
-	return math.clamp(r32(math.ceil(r32(hi * FIT_STEPS_PER_PERCENT)) / FIT_STEPS_PER_PERCENT), 100, SCALE_PERCENT_MAX), true
+	return math.clamp(f32(math.ceil(f32(hi * FIT_STEPS_PER_PERCENT)) / FIT_STEPS_PER_PERCENT), 100, SCALE_PERCENT_MAX), true
 end
 
 local function residual(w: Warp, guide: Guide, vertical: boolean): number
@@ -715,9 +698,9 @@ local function residual(w: Warp, guide: Guide, vertical: boolean): number
 	if a == OUTSIDE_THE_INPUT or b == OUTSIDE_THE_INPUT then
 		return 1
 	end
-	local dx, dy = r32(b.x - a.x), r32(b.y - a.y)
-	local len = math.max(r32(math.sqrt(dx * dx + dy * dy)), r32(1e-6))
-	return r32((if vertical then dx else dy) / len)
+	local dx, dy = f32(b.x - a.x), f32(b.y - a.y)
+	local len = math.max(f32(math.sqrt(dx * dx + dy * dy)), f32(1e-6))
+	return f32((if vertical then dx else dy) / len)
 end
 
 local REGULARISATION_KEEPING_AN_UNCONSTRAINED_OFFSET_SOLVABLE = 1e-9
@@ -741,7 +724,7 @@ local function levenberg_marquardt_offsets_levelling_each_guide_to_its_nearer_ax
 	local any_vertical, any_horizontal = false, false
 	for i, guide in guides do
 		local from, to = guide.start, guide["end"]
-		local dx, dy = r32(to.x - from.x), r32(to.y - from.y)
+		local dx, dy = f32(to.x - from.x), f32(to.y - from.y)
 		vertical[i] = math.abs(dy) >= math.abs(dx)
 		any_vertical = any_vertical or vertical[i]
 		any_horizontal = any_horizontal or not vertical[i]
@@ -750,7 +733,7 @@ local function levenberg_marquardt_offsets_levelling_each_guide_to_its_nearer_ax
 	local active = { keystone_is_determined and any_vertical, keystone_is_determined and any_horizontal, true }
 	local bounds = { { -VERTICAL_RANGE, VERTICAL_RANGE }, { -HORIZONTAL_RANGE, HORIZONTAL_RANGE }, { -ROTATE_RANGE, ROTATE_RANGE } }
 	local function residuals(x: { number }): { number }
-		g.guide_vertical, g.guide_horizontal, g.guide_rotate = r32(x[1]), r32(x[2]), r32(x[3])
+		g.guide_vertical, g.guide_horizontal, g.guide_rotate = f32(x[1]), f32(x[2]), f32(x[3])
 		local w = warp_of(g, frame)
 		local r = table.create(#guides)
 		for i, guide in guides do
@@ -852,7 +835,7 @@ local function levenberg_marquardt_offsets_levelling_each_guide_to_its_nearer_ax
 			end
 		end
 	end
-	return r32(x[1]), r32(x[2]), r32(x[3])
+	return f32(x[1]), f32(x[2]), f32(x[3])
 end
 
 local function open_to_set<T>(read_only: T): T
@@ -916,7 +899,7 @@ local CORNER_HANDLES = table.freeze({ "tl", "tr", "br", "bl" })
 function hooks.handles(p: Params, ctx: Ctx): { Handle }
 	local g = geom_with(p, FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN)
 	local r = effective_crop(g, pre_crop_frame(g, size_of(ctx.frame_pt)))
-	local centre = vector.create(r32(r.min.x + r.max.x) * 0.5, r32(r.min.y + r.max.y) * 0.5)
+	local centre = vector.create(f32(r.min.x + r.max.x) * 0.5, f32(r.min.y + r.max.y) * 0.5)
 	local handles: { Handle } = { { id = "rect", at = centre, shape = { rect = r } } }
 	for i, at in crop_quad(g, r) do
 		table.insert(handles, { id = CORNER_HANDLES[i], at = at, shape = "point" })
@@ -924,17 +907,17 @@ function hooks.handles(p: Params, ctx: Ctx): { Handle }
 	return handles
 end
 
-local CROP_SIDE_MIN_SHARE_OF_THE_SHORT_EDGE = r32(0.02)
+local CROP_SIDE_MIN_SHARE_OF_THE_SHORT_EDGE = f32(0.02)
 
 local function crop_box_centred_at_keeping_its_size_inside_the_frame(r: Rect, pre: vector, at: vector): Writes
-	local w, h = math.min(r32(r.max.x - r.min.x), pre.x), math.min(r32(r.max.y - r.min.y), pre.y)
-	local x = math.clamp(r32(at.x - r32(w * 0.5)), 0, r32(pre.x - w))
-	local y = math.clamp(r32(at.y - r32(h * 0.5)), 0, r32(pre.y - h))
+	local w, h = math.min(f32(r.max.x - r.min.x), pre.x), math.min(f32(r.max.y - r.min.y), pre.y)
+	local x = math.clamp(f32(at.x - f32(w * 0.5)), 0, f32(pre.x - w))
+	local y = math.clamp(f32(at.y - f32(h * 0.5)), 0, f32(pre.y - h))
 	return { ["crop.rect"] = { min = vector.create(x, y), max = vector.create(x + w, y + h) } }
 end
 
 local function smallest_crop_side(pre: vector): number
-	return math.max(r32(math.min(pre.x, pre.y) * CROP_SIDE_MIN_SHARE_OF_THE_SHORT_EDGE), r32(1e-3))
+	return math.max(f32(math.min(pre.x, pre.y) * CROP_SIDE_MIN_SHARE_OF_THE_SHORT_EDGE), f32(1e-3))
 end
 
 local function moved_as_far_as_the_quad_stays_convex(quad: Quad, i: number, to: vector, clearance: number): vector
@@ -989,17 +972,17 @@ function hooks.drag(p: Params, ctx: Ctx, id: string, at: vector): Writes?
 	else
 		return nil
 	end
-	local max_w = math.max(if sx > 0 then r32(pre.x - opposite_corner.x) else opposite_corner.x, r32(1e-4))
-	local max_h = math.max(if sy > 0 then r32(pre.y - opposite_corner.y) else opposite_corner.y, r32(1e-4))
+	local max_w = math.max(if sx > 0 then f32(pre.x - opposite_corner.x) else opposite_corner.x, f32(1e-4))
+	local max_h = math.max(if sy > 0 then f32(pre.y - opposite_corner.y) else opposite_corner.y, f32(1e-4))
 	local min_side = smallest_crop_side(pre)
-	local w = math.clamp(r32(r32(at.x - opposite_corner.x) * sx), math.min(min_side, max_w), max_w)
-	local h = math.clamp(r32(r32(at.y - opposite_corner.y) * sy), math.min(min_side, max_h), max_h)
+	local w = math.clamp(f32(f32(at.x - opposite_corner.x) * sx), math.min(min_side, max_w), max_w)
+	local h = math.clamp(f32(f32(at.y - opposite_corner.y) * sy), math.min(min_side, max_h), max_h)
 	local ar = locked_width_over_height(g.crop_aspect, g.orientation, pre)
 	if ar then
-		local t_max = math.min(r32(max_w / ar), max_h)
-		local t_min = math.min(math.max(r32(min_side / ar), min_side), t_max)
-		local t = math.clamp(r32(r32(r32(w * ar) + h) / r32(r32(ar * ar) + 1)), t_min, t_max)
-		w, h = r32(t * ar), t
+		local t_max = math.min(f32(max_w / ar), max_h)
+		local t_min = math.min(math.max(f32(min_side / ar), min_side), t_max)
+		local t = math.clamp(f32(f32(f32(w * ar) + h) / f32(f32(ar * ar) + 1)), t_min, t_max)
+		w, h = f32(t * ar), t
 	end
 	local other = vector.create(opposite_corner.x + sx * w, opposite_corner.y + sy * h)
 	return { ["crop.rect"] = { min = vector.min(opposite_corner, other), max = vector.max(opposite_corner, other) } }
@@ -1021,14 +1004,14 @@ local function full_frame_crop_rect(): Rect
 	return every_frame_fits_in_one_long_edge
 end
 
-local FULL_FRAME_NOISE = r32(1e-5)
+local FULL_FRAME_NOISE = f32(1e-5)
 
 local function a_crop_covering_the_whole_frame_is_at_its_default(q: Params, writes: Writes, frame: vector)
 	local g = geom_with(q, FOCAL_IN_LONG_EDGES_WHEN_THE_LENS_IS_UNKNOWN)
 	local pre = pre_crop_frame(g, frame)
-	local noise = r32(FULL_FRAME_NOISE * math.max(pre.x, pre.y))
+	local noise = f32(FULL_FRAME_NOISE * math.max(pre.x, pre.y))
 	local lo, hi = g.crop_min, g.crop_max
-	if lo.x <= noise and lo.y <= noise and hi.x >= r32(pre.x - noise) and hi.y >= r32(pre.y - noise) then
+	if lo.x <= noise and lo.y <= noise and hi.x >= f32(pre.x - noise) and hi.y >= f32(pre.y - noise) then
 		set(q, writes, "crop", "rect", full_frame_crop_rect())
 	end
 end
@@ -1171,7 +1154,7 @@ local function shift_into(lo: number, hi: number, extent: number): number
 	if lo < 0 then
 		return -lo
 	elseif hi > extent then
-		return r32(extent - hi)
+		return f32(extent - hi)
 	end
 	return 0
 end
@@ -1188,19 +1171,19 @@ function hooks.cropping(p: Params, ctx: Ctx): Writes?
 	local crop = effective_crop(g, pre)
 	local d = math.max(frame.x, frame.y)
 	local scale_pivot = vector.create(
-		r32(frame.x * 0.5) + r32(r32(g.offset_x / OFFSET_PERCENT_PER_LONG_EDGE) * d),
-		r32(frame.y * 0.5) + r32(r32(g.offset_y / OFFSET_PERCENT_PER_LONG_EDGE) * d)
+		f32(frame.x * 0.5) + f32(f32(g.offset_x / OFFSET_PERCENT_PER_LONG_EDGE) * d),
+		f32(frame.y * 0.5) + f32(f32(g.offset_y / OFFSET_PERCENT_PER_LONG_EDGE) * d)
 	)
 	local at = fwd_rotate90(scale_pivot, frame, g.rotate90)
 	if g.flip_h then
-		at = vector.create(r32(pre.x - at.x), at.y)
+		at = vector.create(f32(pre.x - at.x), at.y)
 	end
 	if g.flip_v then
-		at = vector.create(at.x, r32(pre.y - at.y))
+		at = vector.create(at.x, f32(pre.y - at.y))
 	end
-	local k = r32(PERCENT / g.scale)
+	local k = f32(PERCENT / g.scale)
 	local function towards_the_pivot(x: vector): vector
-		return vector.create(at.x + r32(r32(x.x - at.x) * k), at.y + r32(r32(x.y - at.y) * k))
+		return vector.create(at.x + f32(f32(x.x - at.x) * k), at.y + f32(f32(x.y - at.y) * k))
 	end
 	local lo, hi = towards_the_pivot(crop.min), towards_the_pivot(crop.max)
 	local shift = vector.create(shift_into(lo.x, hi.x, pre.x), shift_into(lo.y, hi.y, pre.y))
@@ -1265,7 +1248,7 @@ end
 
 local function saved_float(t: any, key: string, default: number): number
 	local v = if t then t[key] else nil
-	return if type(v) == "number" then r32(v) else default
+	return if type(v) == "number" then f32(v) else default
 end
 
 local function saved_bool(t: any, key: string, default: boolean): boolean
@@ -1290,7 +1273,7 @@ local function v1_groups_become_crop_and_geometry_constrained_like_v1s_auto_crop
 	local aspect = option_of_saved_key_or_index(crop.aspect, ASPECTS_OF_V1)
 	local locks_a_preset = WIDTH_OVER_HEIGHT_OF_PRESET[aspect] ~= nil
 	local orientation = if saved_bool(crop, "portrait", false) then "portrait" elseif locks_a_preset then "landscape" else "auto"
-	local rotate = math.clamp(r32(saved_float(rot, "straighten", 0) + saved_float(persp, "rotate", 0)), -45, 45)
+	local rotate = math.clamp(f32(saved_float(rot, "straighten", 0) + saved_float(persp, "rotate", 0)), -45, 45)
 	return {
 		crop = {
 			rect = if type(crop.rect) == "table" then crop.rect else full_frame_crop_rect(),

@@ -3,10 +3,6 @@ type Params = { vignetting: boolean, distortion: boolean, chromatic_aberration: 
 
 local hooks: Hooks<Params> = {}
 
-local function r32(x: number): number
-	return vector.create(x, 0, 0).x
-end
-
 local NO_CORRECTION = table.freeze({ PROBE_MODE_NONE })
 local USABLE_GAIN = table.freeze({ min = 0.25, max = 8 })
 local PROBE_DATA_MAX_NUMBERS = 65536
@@ -15,15 +11,15 @@ local ESTIMATE_GAIN_AT_THE_CORNERS_MAX = 2
 local SINGULAR_PIVOT_BELOW = 1e-12
 
 local function radial_falloff_at(k: { number }, r: number): number
-	local r2 = r32(r * r)
-	return r32(1 + r32(r2 * r32(k[1] + r32(r2 * r32(k[2] + r32(r2 * k[3]))))))
+	local r2 = f32(r * r)
+	return f32(1 + f32(r2 * f32(k[1] + f32(r2 * f32(k[2] + f32(r2 * k[3]))))))
 end
 
 local function radial_gain_stays_usable(k: { number }): boolean
 	local steps = RADIAL_GAIN_CHECKS_FROM_CENTRE_TO_CORNER
 	for i = 0, steps do
-		local c = radial_falloff_at(k, r32(i / steps))
-		local gain = r32(1 / c)
+		local c = radial_falloff_at(k, f32(i / steps))
+		local gain = f32(1 / c)
 		if not (c > 0 and gain >= USABLE_GAIN.min and gain <= USABLE_GAIN.max) then
 			return false
 		end
@@ -120,7 +116,7 @@ local function median_reordering_in_place(v: { number }): number
 		return kth_in_place(v, n // 2 + 1)
 	end
 	local lower = kth_in_place(v, n // 2)
-	return r32(0.5 * r32(lower + first_from(v, n // 2 + 1)))
+	return f32(0.5 * f32(lower + first_from(v, n // 2 + 1)))
 end
 
 local function last_largest_pivot_row(a: { { number } }, col: number, terms: number): number
@@ -138,7 +134,7 @@ local function least_squares_falloff_in_doubles(samples: { { number } }, terms: 
 	local b = { 0, 0, 0 }
 	for _, s in samples do
 		local r, c, weight = s[1], s[2], s[3]
-		local r2 = r32(r * r)
+		local r2 = f32(r * r)
 		local basis = { r2, r2 * r2, r2 * r2 * r2 }
 		for i = 1, terms do
 			b[i] += weight * basis[i] * (c - 1)
@@ -167,7 +163,7 @@ local function least_squares_falloff_in_doubles(samples: { { number } }, terms: 
 	end
 	local k = { 0, 0, 0 }
 	for i = 1, terms do
-		k[i] = r32(b[i] / a[i][i])
+		k[i] = f32(b[i] / a[i][i])
 		if k[i] ~= k[i] or math.abs(k[i]) == math.huge then
 			return nil
 		end
@@ -175,14 +171,14 @@ local function least_squares_falloff_in_doubles(samples: { { number } }, terms: 
 	return k
 end
 
-local MONOTONIC_SLACK = r32(1e-3)
+local MONOTONIC_SLACK = f32(1e-3)
 local MONOTONIC_CHECKS = 20
 
 local function only_brightens_outward_staying_above(k: { number }, floor: number): boolean
-	local prev = r32(1 + MONOTONIC_SLACK)
+	local prev = f32(1 + MONOTONIC_SLACK)
 	for i = 0, MONOTONIC_CHECKS do
-		local c = radial_falloff_at(k, r32(i / MONOTONIC_CHECKS))
-		if not (c <= r32(prev + MONOTONIC_SLACK) and c >= floor) then
+		local c = radial_falloff_at(k, f32(i / MONOTONIC_CHECKS))
+		if not (c <= f32(prev + MONOTONIC_SLACK) and c >= floor) then
 			return false
 		end
 		prev = c
@@ -190,24 +186,24 @@ local function only_brightens_outward_staying_above(k: { number }, floor: number
 	return true
 end
 
-local REC709_LUMA_R, REC709_LUMA_G, REC709_LUMA_B = r32(0.2126), r32(0.7152), r32(0.0722)
-local TOO_DARK_TO_READ, CLIPPED = r32(1e-3), r32(0.98)
-local PI, TAU = r32(math.pi), r32(2 * math.pi)
+local REC709_LUMA_R, REC709_LUMA_G, REC709_LUMA_B = f32(0.2126), f32(0.7152), f32(0.0722)
+local TOO_DARK_TO_READ, CLIPPED = f32(1e-3), f32(0.98)
+local PI, TAU = f32(math.pi), f32(2 * math.pi)
 local RINGS, SECTORS = 8, 16
 local ESTIMATE_NEEDS_PX = 16
 local RGBA_F32_BYTES = 16
 local F32_BYTES = 4
-local CENTRE_HAS_NO_DIRECTION_WITHIN_R = r32(0.08)
-local EVERY_DIRECTION_REACHES_FROM_R = r32(0.2)
-local TAN_22_5_DEGREES = r32(0.414)
+local CENTRE_HAS_NO_DIRECTION_WITHIN_R = f32(0.08)
+local EVERY_DIRECTION_REACHES_FROM_R = f32(0.2)
+local TAN_22_5_DEGREES = f32(0.414)
 local SLOPES_PER_CELL_MIN = 6
 local SECTORS_PER_RING_MIN = SECTORS // 2
 local RINGS_KNOWN_MIN = 4
 local SLOPES_PER_DIRECTION_MIN = 30
-local SECTOR_SPREAD_DISCOUNT = r32(0.25)
-local CONFIDENCE_ZERO_AT_WEAKEST_OVER_STRONGEST = r32(0.4)
-local CONFIDENCE_RAMP_WIDTH = r32(0.3)
-local NO_FALLOFF_WHEN_THE_EDGE_KEEPS_MORE_THAN = r32(0.97)
+local SECTOR_SPREAD_DISCOUNT = f32(0.25)
+local CONFIDENCE_ZERO_AT_WEAKEST_OVER_STRONGEST = f32(0.4)
+local CONFIDENCE_RAMP_WIDTH = f32(0.3)
+local NO_FALLOFF_WHEN_THE_EDGE_KEEPS_MORE_THAN = f32(0.97)
 local F32_MAX = 3.4028234663852886e38
 local DIRECTION = table.freeze({ horizontal = 1, vertical = 2, diagonal = 3 })
 
@@ -228,9 +224,9 @@ local function log_luminance_nan_where_unusable(img: Image, w: number, h: number
 		for x = 0, w - 1 do
 			local o = x * RGBA_F32_BYTES
 			local r, g, b = buffer.readf32(row, o), buffer.readf32(row, o + F32_BYTES), buffer.readf32(row, o + 2 * F32_BYTES)
-			local luma = r32(r32(r32(REC709_LUMA_R * r) + r32(REC709_LUMA_G * g)) + r32(REC709_LUMA_B * b))
+			local luma = f32(f32(f32(REC709_LUMA_R * r) + f32(REC709_LUMA_G * g)) + f32(REC709_LUMA_B * b))
 			if luma > TOO_DARK_TO_READ and brightest_channel_ignoring_nan(r, g, b) < CLIPPED then
-				lum[y * w + x + 1] = r32(math.log(luma))
+				lum[y * w + x + 1] = f32(math.log(luma))
 			end
 		end
 	end
@@ -243,7 +239,7 @@ local function box_blurred_3x3(lum: { number }, w: number, h: number): { number 
 		local row = y * w + 1
 		for x = 1, w - 2 do
 			local i = row + x
-			across[i] = r32(r32(lum[i - 1] + lum[i]) + lum[i + 1])
+			across[i] = f32(f32(lum[i - 1] + lum[i]) + lum[i + 1])
 		end
 	end
 	local smooth = table.create(w * h, 0 / 0)
@@ -251,7 +247,7 @@ local function box_blurred_3x3(lum: { number }, w: number, h: number): { number 
 		local row = y * w + 1
 		for x = 1, w - 2 do
 			local i = row + x
-			smooth[i] = r32(r32(r32(across[i - w] + across[i]) + across[i + w]) / 9)
+			smooth[i] = f32(f32(f32(across[i - w] + across[i]) + across[i + w]) / 9)
 		end
 	end
 	return smooth
@@ -260,38 +256,38 @@ end
 type RadialSlopes = { cells: { { number } }, by_direction: { { number } } }
 
 local function log_brightness_slopes_per_unit_r(smooth: { number }, w: number, h: number): RadialSlopes
-	local half_diag = r32(0.5 * r32(math.sqrt(r32(w * w + h * h))))
+	local half_diag = f32(0.5 * f32(math.sqrt(f32(w * w + h * h))))
 	local cells: { { number } } = table.create(RINGS * SECTORS)
 	for i = 1, RINGS * SECTORS do
 		cells[i] = {}
 	end
-	local band_hi = r32(r32(math.min(w, h) * 0.5) / half_diag)
+	local band_hi = f32(f32(math.min(w, h) * 0.5) / half_diag)
 	local by_direction: { { number } } = { {}, {}, {} }
-	local half_w, half_h = r32(w * 0.5), r32(h * 0.5)
+	local half_w, half_h = f32(w * 0.5), f32(h * 0.5)
 	for y = 2, h - 3 do
 		for x = 2, w - 3 do
 			local i = y * w + x + 1
-			local gx = r32(r32(smooth[i + 1] - smooth[i - 1]) * 0.5)
-			local gy = r32(r32(smooth[i + w] - smooth[i - w]) * 0.5)
+			local gx = f32(f32(smooth[i + 1] - smooth[i - 1]) * 0.5)
+			local gy = f32(f32(smooth[i + w] - smooth[i - w]) * 0.5)
 			if gx - gx ~= 0 or gy - gy ~= 0 then
 				continue
 			end
-			local dx, dy = r32(x + 0.5 - half_w), r32(y + 0.5 - half_h)
-			local d = r32(math.sqrt(r32(r32(dx * dx) + r32(dy * dy))))
-			local r = r32(d / half_diag)
+			local dx, dy = f32(x + 0.5 - half_w), f32(y + 0.5 - half_h)
+			local d = f32(math.sqrt(f32(f32(dx * dx) + f32(dy * dy))))
+			local r = f32(d / half_diag)
 			if r < CENTRE_HAS_NO_DIRECTION_WITHIN_R then
 				continue
 			end
-			local radial = r32(r32(r32(r32(gx * dx) + r32(gy * dy)) / d) * half_diag)
-			local ring = math.min(math.floor(r32(r * RINGS)), RINGS - 1)
-			local angle = r32(r32(math.atan2(dy, dx)) + PI)
-			local sector = math.min(math.floor(r32(r32(angle / TAU) * SECTORS)), SECTORS - 1)
+			local radial = f32(f32(f32(f32(gx * dx) + f32(gy * dy)) / d) * half_diag)
+			local ring = math.min(math.floor(f32(r * RINGS)), RINGS - 1)
+			local angle = f32(f32(math.atan2(dy, dx)) + PI)
+			local sector = math.min(math.floor(f32(f32(angle / TAU) * SECTORS)), SECTORS - 1)
 			table.insert(cells[ring * SECTORS + sector + 1], radial)
 			if r >= EVERY_DIRECTION_REACHES_FROM_R and r <= band_hi then
 				local ax, ay = math.abs(dx), math.abs(dy)
-				local direction = if ay < r32(ax * TAN_22_5_DEGREES)
+				local direction = if ay < f32(ax * TAN_22_5_DEGREES)
 					then DIRECTION.horizontal
-					elseif ax < r32(ay * TAN_22_5_DEGREES) then DIRECTION.vertical
+					elseif ax < f32(ay * TAN_22_5_DEGREES) then DIRECTION.vertical
 					else DIRECTION.diagonal
 				table.insert(by_direction[direction], radial)
 			end
@@ -321,10 +317,10 @@ local function ring_slopes_beyond_the_sectors_disagreement(cells: { { number } }
 			local m = median_reordering_in_place(sector_medians)
 			local deviations = table.create(#sector_medians)
 			for i, x in sector_medians do
-				deviations[i] = math.abs(r32(x - m))
+				deviations[i] = math.abs(f32(x - m))
 			end
 			local spread = median_reordering_in_place(deviations)
-			slopes[ring + 1] = sign_with_negative_zero(m) * math.max(r32(math.abs(m) - r32(SECTOR_SPREAD_DISCOUNT * spread)), 0)
+			slopes[ring + 1] = sign_with_negative_zero(m) * math.max(f32(math.abs(m) - f32(SECTOR_SPREAD_DISCOUNT * spread)), 0)
 			known += 1
 		end
 	end
@@ -341,8 +337,8 @@ local function confidence_every_direction_darkens_alike(by_direction: { { number
 	if strongest <= 0 then
 		return nil
 	end
-	local ratio = r32(weakest / strongest)
-	return math.clamp(r32(r32(ratio - CONFIDENCE_ZERO_AT_WEAKEST_OVER_STRONGEST) / CONFIDENCE_RAMP_WIDTH), 0, 1)
+	local ratio = f32(weakest / strongest)
+	return math.clamp(f32(f32(ratio - CONFIDENCE_ZERO_AT_WEAKEST_OVER_STRONGEST) / CONFIDENCE_RAMP_WIDTH), 0, 1)
 end
 
 local function falloff_at_each_ring_edge_integrated_from_the_centre(slopes: { number | false }, confidence: number): { { number } }
@@ -354,8 +350,8 @@ local function falloff_at_each_ring_edge_integrated_from_the_centre(slopes: { nu
 			last_known = slope
 		end
 		local lens_falloff_never_brightens_outward = math.min(last_known, 0)
-		log_c = r32(log_c + r32(r32(confidence * lens_falloff_never_brightens_outward) / RINGS))
-		table.insert(samples, { ring / RINGS, r32(math.exp(log_c)), 1 })
+		log_c = f32(log_c + f32(f32(confidence * lens_falloff_never_brightens_outward) / RINGS))
+		table.insert(samples, { ring / RINGS, f32(math.exp(log_c)), 1 })
 	end
 	table.insert(samples, { 0, 1, 1 })
 	return samples
@@ -375,7 +371,7 @@ local function fitted_falloff_or_r2_alone(samples: { { number } }): { number }?
 		return nil
 	end
 	local r2_alone = { math.max(k1[1], floor - 1), 0, 0 }
-	return if only_brightens_outward_staying_above(r2_alone, r32(floor - MONOTONIC_SLACK)) then r2_alone else nil
+	return if only_brightens_outward_staying_above(r2_alone, f32(floor - MONOTONIC_SLACK)) then r2_alone else nil
 end
 
 local function estimated_falloff_from_radial_symmetry(img: Image): { number }?

@@ -5,15 +5,11 @@ const BAND_HUES = array<f32, BAND_COUNT>(25.0, 55.0, 100.0, 140.0, 195.0, 255.0,
 const BAND_HALF_WIDTH_DEGREES = 60.0;
 const HUE_REACH_TOWARD_THE_NEXT_BAND = 0.45;
 
-const HUE_FIELD = 0u;
-const SATURATION_FIELD = 1u;
-const LUMINANCE_FIELD = 2u;
-
 struct BandResponse { turn_degrees: f32, saturation: f32, luminance: f32 }
 
-fn band_share(bands: CoreDataRef, band: i32, field: u32) -> f32 {
-    if (u32(band) >= bands.count) { return 0.0; }
-    return core_data_at(bands.offset + u32(band) * bands.stride + field) / 100.0;
+fn band_or_no_change(bands: CoreDataRef, band: i32) -> Params_bands_item {
+    if (u32(band) >= bands.count) { return Params_bands_item(); }
+    return bands_item(bands, u32(band));
 }
 
 fn unwound_band_hue(band: i32) -> f32 {
@@ -22,7 +18,7 @@ fn unwound_band_hue(band: i32) -> f32 {
 }
 
 fn hue_the_band_moves_to(bands: CoreDataRef, band: i32) -> f32 {
-    let share = band_share(bands, (band + BAND_COUNT) % BAND_COUNT, HUE_FIELD);
+    let share = band_or_no_change(bands, (band + BAND_COUNT) % BAND_COUNT).hue / 100.0;
     let hue = unwound_band_hue(band);
     let toward = select(hue - unwound_band_hue(band - 1), unwound_band_hue(band + 1) - hue, share > 0.0);
     return hue + share * HUE_REACH_TOWARD_THE_NEXT_BAND * toward;
@@ -71,8 +67,9 @@ fn band_response(bands: CoreDataRef, hue: f32) -> BandResponse {
     var weights = 0.0;
     for (var band = 0; band < BAND_COUNT; band++) {
         let weight = band_weight(hue, band);
-        saturation += weight * band_share(bands, band, SATURATION_FIELD);
-        luminance += weight * band_share(bands, band, LUMINANCE_FIELD);
+        let own = band_or_no_change(bands, band);
+        saturation += weight * (own.sat / 100.0);
+        luminance += weight * (own.lum / 100.0);
         weights += weight;
     }
     return BandResponse(turn_that_never_reorders_hues(bands, hue), saturation / weights, luminance / weights);

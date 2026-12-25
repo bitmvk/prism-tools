@@ -7,11 +7,6 @@ const STOPS_OF_FULL_LUMINANCE = 2.0;
 const HALF_GATED_CHROMATICITY_FOR_COLOUR = 0.03;
 const HALF_GATED_CHROMATICITY_FOR_LUMINANCE = 0.06;
 const STRONGEST_CHROMATICITY_OF_REAL_LIGHT = 1.0;
-const COLOR_FIELD = 0u;
-const TOLERANCE_FIELD = 3u;
-const PICKED_HUE_FIELD = 4u;
-const PICKED_SATURATION_FIELD = 5u;
-const PICKED_LUMINANCE_FIELD = 6u;
 const FURTHEST_TURN_OF_A_PICKED_COLOR_DEGREES = 45.0;
 
 fn neutral_gate(chromaticity: f32, half_gated: f32) -> f32 {
@@ -37,12 +32,11 @@ fn saturation_gain(saturation: f32, colour_gate: f32) -> f32 {
 fn picked_response(picked: CoreDataRef, selected: vec2f, light_over_noise: f32) -> PickedResponse {
     var response = PickedResponse(0.0, 1.0, 0.0);
     for (var i = 0u; i < picked.count; i++) {
-        let at = picked.offset + i * picked.stride;
-        let color = vec3f(core_data_at(at + COLOR_FIELD), core_data_at(at + COLOR_FIELD + 1u), core_data_at(at + COLOR_FIELD + 2u));
-        let share = share_of_the_picked_color(selected, color, core_data_at(at + TOLERANCE_FIELD)) / 100.0;
-        response.turn_degrees += share * core_data_at(at + PICKED_HUE_FIELD) * FURTHEST_TURN_OF_A_PICKED_COLOR_DEGREES;
-        response.saturation_gain *= saturation_gain(share * core_data_at(at + PICKED_SATURATION_FIELD), light_over_noise);
-        response.luminance += share * core_data_at(at + PICKED_LUMINANCE_FIELD);
+        let item = picked_item(picked, i);
+        let share = share_of_the_picked_color(selected, item.color, item.tolerance) / 100.0;
+        response.turn_degrees += share * item.hue * FURTHEST_TURN_OF_A_PICKED_COLOR_DEGREES;
+        response.saturation_gain *= saturation_gain(share * item.sat, light_over_noise);
+        response.luminance += share * item.lum;
     }
     return response;
 }

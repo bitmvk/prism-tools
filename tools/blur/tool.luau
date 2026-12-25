@@ -1,7 +1,6 @@
 --!strict
 type Params = { radius: number, amount: number }
 
-local f32 = prism.f32
 local hooks: Hooks<Params> = {}
 
 local GAUSSIAN_REACH_IN_SIGMAS = 3

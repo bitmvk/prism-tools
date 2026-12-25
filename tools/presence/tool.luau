@@ -3,7 +3,6 @@ type Params = {
 	presence: { texture: number, clarity: number, dehaze: number, vibrance: number, saturation: number },
 }
 
-local f32 = prism.f32
 local hooks: Hooks<Params> = {}
 
 local AIRLIGHT_WHEN_THERE_IS_NO_FRAME = table.freeze({ 1, 1, 1, 1 })

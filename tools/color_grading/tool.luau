@@ -1,5 +1,4 @@
 --!strict
-local f32 = prism.f32
 type Tone = "shadows" | "midtones"
 type AnglesFromHighlights = { [Tone]: number }
 type Harmony =

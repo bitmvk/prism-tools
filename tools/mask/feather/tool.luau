@@ -1,7 +1,6 @@
 --!strict
 type Params = { radius: number, edge_aware: boolean }
 
-local f32 = prism.f32
 local hooks: Hooks<Params> = {}
 
 local BOX_AND_SPLINE_SUPPORT_IN_STEPS = 3
