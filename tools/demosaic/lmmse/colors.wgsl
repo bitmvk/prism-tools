@@ -1,8 +1,5 @@
 #include "shared/mosaic.wgsl"
 
-const RED: u32 = 0u;
-const GREEN: u32 = 1u;
-
 fn mean_difference(px: vec2i, a: vec2i, b: vec2i, green_minus_own: texture_2d<f32>) -> f32 {
     return (mirrored_load(green_minus_own, px + a).r + mirrored_load(green_minus_own, px + b).r) * 0.5;
 }

@@ -1,7 +1,5 @@
 #include "shared/mosaic.wgsl"
 
-const GREEN: u32 = 1u;
-
 fn missing_color_along(px: vec2i, step: vec2i, here: f32) -> f32 {
     let near = stabilised_site(px - step) + stabilised_site(px + step);
     let far = stabilised_site(px - 2 * step) + stabilised_site(px + 2 * step);

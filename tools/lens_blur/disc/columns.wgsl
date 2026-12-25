@@ -39,8 +39,8 @@ fn run(
     real_3: texture_2d<f32>,
     imaginary_3: texture_2d<f32>,
 ) -> vec4f {
-    if (times_smaller_for(p.radius) != SMALLEST) { return vec4f(0.0); }
-    let radius = p.radius / f32(SMALLEST);
+    if (times_smaller_for(p.radius) != MOST_TIMES_SMALLER) { return vec4f(0.0); }
+    let radius = p.radius / f32(MOST_TIMES_SMALLER);
     var disc = DiscSoFar(vec4f(0.0), 0.0);
     disc = with_column_of_waves(disc, real_1, imaginary_1, ctx.px, radius, 0);
     disc = with_column_of_waves(disc, real_2, imaginary_2, ctx.px, radius, 1);

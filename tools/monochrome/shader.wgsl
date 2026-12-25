@@ -1,3 +1,4 @@
+#include "shared/channels.wgsl"
 #include "shared/rec2020.wgsl"
 
 const STOPS_OF_A_FULL_WEIGHT = 2.0;
@@ -23,8 +24,8 @@ fn weight_of_the_secondary_without_the_darkest(light: vec3f, lowest: f32, p: Par
 
 fn filter_stops(rec2020: vec3f, p: Params) -> f32 {
     let light = max(rec2020, vec3f(0.0));
-    let highest = max(light.r, max(light.g, light.b));
-    let lowest = min(light.r, min(light.g, light.b));
+    let highest = highest_channel(light);
+    let lowest = lowest_channel(light);
     if (highest <= 0.0) { return 0.0; }
     let shares = hue_shares(light, highest, lowest);
     let weight = shares.primary * weight_of_the_brightest_primary(light, highest, p)

@@ -1,34 +1,33 @@
 #include "core/oklab.wgsl"
+#include "shared/channels.wgsl"
+#include "shared/clamped_gaussian.wgsl"
+#include "shared/spline.wgsl"
 
-const SIGMA_PER_RADIUS = 0.5;
-const CUTOFF_SIGMAS = 3.0;
-const SIGMAS_PER_COARSE_STEP = 4.0;
-const COARSEST_STEP = 8;
-const FINEST_GUIDED_STEP = 4;
+const NARROWEST_SIGMA = 0.01;
 const NARROWEST_COARSE_SIGMA = 0.5;
 const GUIDED_EPS = 1e-3;
-const BRIGHTER_THAN_ANY_SCENE = 1e30;
+const LARGEST_NUMBER_WITH_A_LIGHTNESS = 1e30;
 
-fn sigma() -> f32 { return max(params.radius * SIGMA_PER_RADIUS, 0.01); }
-fn taps(s: f32) -> i32 { return i32(ceil(s * CUTOFF_SIGMAS)); }
-fn edge_aware() -> bool { return params.edge_aware != 0u; }
+fn sigma(p: Params) -> f32 { return max(p.radius * SIGMA_PER_RADIUS, NARROWEST_SIGMA); }
+fn edge_aware(p: Params) -> bool { return p.edge_aware != 0u; }
 
-fn coarse_step_from(finest: i32) -> i32 {
-    var step = COARSEST_STEP;
-    while (step > finest && sigma() < SIGMAS_PER_COARSE_STEP * f32(step)) { step = step / 2; }
+fn coarse_step_from(finest: i32, p: Params) -> i32 {
+    var step = i32(COARSEST_STEP);
+    while (step > finest && sigma(p) < SIGMAS_PER_COARSE_STEP * f32(step)) { step = step / 2; }
     return step;
 }
 
-fn plain_step() -> i32 { return coarse_step_from(1); }
-fn guided_step() -> i32 { return coarse_step_from(FINEST_GUIDED_STEP); }
-fn blurs_at_full_size() -> bool { return !edge_aware() && plain_step() == 1; }
+fn plain_step(p: Params) -> i32 { return coarse_step_from(1, p); }
+fn guided_step(p: Params) -> i32 { return coarse_step_from(i32(FINEST_GUIDED_STEP), p); }
+fn blurs_at_full_size(p: Params) -> bool { return !edge_aware(p) && plain_step(p) == 1; }
+fn blurs_coarsely(p: Params) -> bool { return !edge_aware(p) && plain_step(p) != 1; }
 
-fn coarse_sigma(step: i32) -> f32 {
+fn coarse_sigma(step: i32, p: Params) -> f32 {
     let f = f32(step);
     let box_variance = (f * f - 1.0) / 12.0;
     let spline_variance = f * f / 3.0;
-    let passes = select(1.0, 2.0, edge_aware());
-    let rest = (sigma() * sigma() - box_variance - spline_variance) / passes;
+    let passes = select(1.0, 2.0, edge_aware(p));
+    let rest = (sigma(p) * sigma(p) - box_variance - spline_variance) / passes;
     return max(sqrt(max(rest, 0.0)) / f, NARROWEST_COARSE_SIGMA);
 }
 
@@ -50,63 +49,37 @@ fn local_px_of_coarse(grid: CoarseGrid, texel: vec2i) -> vec2i {
     return (texel + grid.first) * grid.step - core_origin();
 }
 
-fn coarse_load(t: texture_2d<f32>, grid: CoarseGrid, texel: vec2i) -> vec4f {
-    let last = min(grid.texels, vec2i(textureDimensions(t))) - 1;
-    return textureLoad(t, clamp(texel, vec2i(0), last), 0);
+fn last_texel(grid: CoarseGrid, t: texture_2d<f32>) -> vec2i {
+    return min(grid.texels, vec2i(textureDimensions(t))) - 1;
 }
 
-fn coarse_gaussian(t: texture_2d<f32>, grid: CoarseGrid, texel: vec2i, dir: vec2i) -> vec4f {
-    let s = coarse_sigma(grid.step);
-    let inv_two_sigma2 = 1.0 / (2.0 * s * s);
-    var acc = coarse_load(t, grid, texel);
-    var ws = 1.0;
-    for (var i = 1; i <= taps(s); i++) {
-        let w = exp(-f32(i * i) * inv_two_sigma2);
-        acc += (coarse_load(t, grid, texel + dir * i) + coarse_load(t, grid, texel - dir * i)) * w;
-        ws += 2.0 * w;
-    }
-    return acc / ws;
+fn coarse_gaussian(t: texture_2d<f32>, grid: CoarseGrid, texel: vec2i, along: vec2i, p: Params) -> vec4f {
+    return gaussian_up_to_texel(last_texel(grid, t), t, texel, along, coarse_sigma(grid.step, p), CUTOFF_SIGMAS);
 }
 
-fn full_size_gaussian(src: texture_2d<f32>, px: vec2i, dir: vec2i) -> f32 {
-    let s = sigma();
-    let inv_two_sigma2 = 1.0 / (2.0 * s * s);
-    var acc = core_load(src, px).r;
-    var ws = 1.0;
-    for (var i = 1; i <= taps(s); i++) {
-        let w = exp(-f32(i * i) * inv_two_sigma2);
-        acc += (core_load(src, px + dir * i).r + core_load(src, px - dir * i).r) * w;
-        ws += 2.0 * w;
-    }
-    return acc / ws;
-}
-
-fn cubic_b_spline_weights(t: f32) -> vec4f {
-    let u = 1.0 - t;
-    let t2 = t * t;
-    let t3 = t2 * t;
-    return vec4f(u * u * u, 3.0 * t3 - 6.0 * t2 + 4.0, -3.0 * t3 + 3.0 * t2 + 3.0 * t + 1.0, t3) / 6.0;
+fn full_size_gaussian(t: texture_2d<f32>, px: vec2i, along: vec2i, p: Params) -> f32 {
+    return clamped_gaussian(t, px, along, sigma(p), CUTOFF_SIGMAS).r;
 }
 
 fn upsampled(t: texture_2d<f32>, grid: CoarseGrid, px: vec2i) -> vec4f {
     let global = vec2f(px + core_origin()) + 0.5;
     let at = global / f32(grid.step) - 0.5 - vec2f(grid.first);
     let base = vec2i(floor(at));
-    let wx = cubic_b_spline_weights(at.x - floor(at.x));
-    let wy = cubic_b_spline_weights(at.y - floor(at.y));
-    var acc = vec4f(0.0);
-    for (var j = 0; j < 4; j++) {
+    let across = cubic_spline_weights(at.x - floor(at.x));
+    let down = cubic_spline_weights(at.y - floor(at.y));
+    let last = last_texel(grid, t);
+    var sum = vec4f(0.0);
+    for (var y = 0; y < 4; y++) {
         var row = vec4f(0.0);
-        for (var i = 0; i < 4; i++) {
-            row += wx[i] * coarse_load(t, grid, base + vec2i(i - 1, j - 1));
+        for (var x = 0; x < 4; x++) {
+            row += across[x] * textureLoad(t, clamp(base + vec2i(x - 1, y - 1), vec2i(0), last), 0);
         }
-        acc += wy[j] * row;
+        sum += down[y] * row;
     }
-    return acc;
+    return sum;
 }
 
 fn guide_lightness(px: vec2i) -> f32 {
     let rgb = core_load(core_input, px).rgb;
-    let finite = all(rgb == rgb) && all(abs(rgb) < vec3f(BRIGHTER_THAN_ANY_SCENE));
-    return select(0.0, core_to_oklab(rgb).x, finite);
+    return select(0.0, core_to_oklab(rgb).x, all_numbers_below(LARGEST_NUMBER_WITH_A_LIGHTNESS, rgb));
 }

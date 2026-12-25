@@ -16,14 +16,15 @@ local F32_BYTES = 4
 local HAZE_WINDOW_SIGMA_PX = 2
 local PX_PER_HAZE_CELL = 2
 local HAZE_MAP_FLAT_VARIANCE = 1e-3
-local HAZE_GUIDE_BRIGHTEST = 4
+local TEXTURE_ROUNDING_PX = 4
 local HAZE_MAP_WHEN_THERE_IS_NO_FRAME = table.freeze({ 1, 1, 0, 0 })
 
 function hooks.reach(p: Params, ctx: Ctx, pass: string): Length
 	assert(pass == "texture_h" or pass == "texture_v", `no reach for pass {pass}`)
 	local scale = f32(ctx.render_px_per_source_px)
-	local sigma_hi = math.max(f32(6 * scale), f32(0.4))
-	return { render_px = math.min(math.ceil(f32(sigma_hi * 3)), 32) + 4 }
+	local sigma_hi = math.max(f32(TEXTURE_SIGMA_HI_SOURCE_PX * scale), TEXTURE_NARROWEST_SIGMA_HI)
+	local taps = math.min(math.ceil(f32(sigma_hi * TEXTURE_CUTOFF_SIGMAS)), TEXTURE_LARGEST_REACH_PX)
+	return { render_px = taps + TEXTURE_ROUNDING_PX }
 end
 
 local function only_dehaze_reads_the_haze(p: Params, ctx: Ctx): boolean

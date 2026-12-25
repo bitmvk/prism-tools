@@ -1,7 +1,7 @@
 #include "shared/covered_light.wgsl"
 #include "shared/gaussian.wgsl"
 #include "shrinking.wgsl"
-#include "spline.wgsl"
+#include "enlarge.wgsl"
 
 const LEAST_COVERAGE_WORTH_MEASURING: f32 = 1e-5;
 

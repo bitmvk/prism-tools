@@ -4,11 +4,6 @@ type Params = { radius: number, edge_aware: boolean }
 local f32 = prism.f32
 local hooks: Hooks<Params> = {}
 
-local SIGMA_PER_RADIUS = 0.5
-local CUTOFF_SIGMAS = 3
-local SIGMAS_PER_COARSE_STEP = 4
-local COARSEST_STEP = 8
-local FINEST_GUIDED_STEP = 4
 local BOX_AND_SPLINE_SUPPORT_IN_STEPS = 3
 local ROUNDING_PX = 2
 

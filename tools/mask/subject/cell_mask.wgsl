@@ -1,5 +1,7 @@
 #include "common.wgsl"
 
+const LARGEST_FOOTPRINT_TAPS = 8;
+
 fn mask_over_pixel(px: vec2i) -> f32 {
     let frame = core_frame_size();
     let here = core_px_to_pos(vec2f(px) + 0.5);
@@ -16,11 +18,7 @@ fn mask_over_pixel(px: vec2i) -> f32 {
     return m / f32(taps.x * taps.y);
 }
 
-@compute @workgroup_size(8, 8)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-    let dims = textureDimensions(core_out);
-    if (id.x >= dims.x || id.y >= dims.y) { return; }
-    let px = vec2i(id.xy);
-    let covered = select(mask_over_pixel(px), 0.0, params.bitmap == 0u || cells_are_texels());
-    textureStore(core_out, px, vec4f(covered, 0.0, 0.0, 1.0));
+fn run(ctx: PassCtx, p: Params) -> f32 {
+    if (p.bitmap == 0u || cells_are_texels()) { return 0.0; }
+    return mask_over_pixel(ctx.px);
 }

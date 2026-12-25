@@ -1,14 +1,11 @@
 #include "common.wgsl"
 
-fn blurred(px: vec2i) -> f32 {
-    if (blurs_at_full_size()) { return full_size_gaussian(tex_h, px, vec2i(0, 1)); }
-    return upsampled(tex_coarse_v, coarse_grid(plain_step()), px).r;
+fn blurred(px: vec2i, p: Params, blurred_h: texture_2d<f32>, coarse: texture_2d<f32>) -> f32 {
+    if (blurs_at_full_size(p)) { return full_size_gaussian(blurred_h, px, vec2i(0, 1), p); }
+    return upsampled(coarse, coarse_grid(plain_step(p)), px).r;
 }
 
-@compute @workgroup_size(8, 8)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-    let dims = textureDimensions(core_out);
-    if (id.x >= dims.x || id.y >= dims.y || edge_aware()) { return; }
-    let px = vec2i(id.xy);
-    textureStore(core_out, px, vec4f(clamp(blurred(px), 0.0, 1.0), 0.0, 0.0, 1.0));
+fn run(ctx: PassCtx, p: Params, blurred_h: texture_2d<f32>, coarse: texture_2d<f32>) -> f32 {
+    if (edge_aware(p)) { return 0.0; }
+    return clamp(blurred(ctx.px, p, blurred_h, coarse), 0.0, 1.0);
 }

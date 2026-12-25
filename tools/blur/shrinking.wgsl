@@ -1,11 +1,8 @@
-const WIDEST_SIGMA_PER_TIMES_SMALLER: f32 = 16.0 / 3.0;
-const SMALLEST: i32 = 8;
-
 fn times_smaller_for(sigma: f32) -> i32 {
-    for (var times = 1; times < SMALLEST; times *= 2) {
+    for (var times = 1; times < i32(MOST_TIMES_SMALLER); times *= 2) {
         if (sigma <= f32(times) * WIDEST_SIGMA_PER_TIMES_SMALLER) { return times; }
     }
-    return SMALLEST;
+    return i32(MOST_TIMES_SMALLER);
 }
 
 fn variance_of_shrinking_and_enlarging(times_smaller: f32) -> f32 {

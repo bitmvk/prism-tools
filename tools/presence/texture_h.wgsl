@@ -1,12 +1,7 @@
 #include "texture_common.wgsl"
 
 const TEXTURE_ROW = TEXTURE_GROUP_W + 2 * TEXTURE_MAX_R_HI;
-var<workgroup> evs: array<f32, 640>;
-
-fn ev_at(px: vec2i) -> f32 {
-    let l = max(core_luminance(core_load(tex_dehazed, px).rgb), 1e-6);
-    return log2(l / 0.18);
-}
+var<workgroup> evs: array<f32, TEXTURE_ROW * TEXTURE_GROUP_H>;
 
 @compute @workgroup_size(16, 8)
 fn main(
@@ -20,7 +15,7 @@ fn main(
     let r = b.r_hi;
     let corner = vec2i(group.xy) * vec2i(TEXTURE_GROUP_W, TEXTURE_GROUP_H) - vec2i(r, 0);
     for (var x = local.x; x < TEXTURE_GROUP_W + 2 * r; x += TEXTURE_GROUP_W) {
-        evs[local.y * TEXTURE_ROW + x] = ev_at(corner + vec2i(x, local.y));
+        evs[local.y * TEXTURE_ROW + x] = texture_ev(core_load(tex_dehazed, corner + vec2i(x, local.y)).rgb);
     }
     workgroupBarrier();
     let dims = textureDimensions(core_out);

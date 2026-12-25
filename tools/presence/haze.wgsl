@@ -1,11 +1,10 @@
+#include "shared/channels.wgsl"
+
 const HAZE_MAP_HEADER_FLOATS = 2u;
-const HAZE_GUIDE_BRIGHTEST = 4.0;
 const HAZE_LARGEST_GAIN = 4.0;
 const HAZE_SHARE_OF_DARKEST_CHANNEL_REMOVED_AT_MOST = 0.98;
 const HAZE_COLOUR_RECOVERY = 0.6;
 const HAZE_ADDED_AT_LEAST_THIS_BRIGHT = 0.65;
-
-fn haze_darkest(rgb: vec3f) -> f32 { return min(rgb.r, min(rgb.g, rgb.b)); }
 
 fn haze_guide(relative_to_air: vec3f) -> f32 {
     let positive = max(relative_to_air, vec3f(0.0));
@@ -27,7 +26,7 @@ fn haze_at(pos: vec2f, relative_to_air: vec3f) -> f32 {
     let below = mix(haze_line(corner + vec2i(0, 1), cells), haze_line(corner + vec2i(1, 1), cells), within.x);
     let line = mix(above, below, within.y);
     let haze = clamp(line.x * haze_guide(relative_to_air) + line.y, 0.0, 1.0);
-    let brighter_than_air = smoothstep(1.0, 2.0, haze_darkest(relative_to_air));
+    let brighter_than_air = smoothstep(1.0, 2.0, lowest_channel(relative_to_air));
     return haze * (1.0 - brighter_than_air);
 }
 
@@ -37,7 +36,7 @@ fn haze_share_removed(strength: f32) -> f32 {
 }
 
 fn without_haze(rgb: vec3f, air: vec3f, haze: f32, strength: f32) -> vec3f {
-    let keeps_channels_positive = 1.0 - HAZE_SHARE_OF_DARKEST_CHANNEL_REMOVED_AT_MOST * haze_darkest(rgb / air);
+    let keeps_channels_positive = 1.0 - HAZE_SHARE_OF_DARKEST_CHANNEL_REMOVED_AT_MOST * lowest_channel(rgb / air);
     let clear_share = min(max(1.0 - haze_share_removed(strength) * haze, keeps_channels_positive), 1.0);
     let recovered = (rgb - air) / clear_share + air;
     let light = core_luminance(rgb);

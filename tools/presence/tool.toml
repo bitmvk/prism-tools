@@ -9,6 +9,13 @@ advisories = [{ after = "bitmvk.tone" }]
 
 identity = "at_defaults"
 
+[constants]
+HAZE_GUIDE_BRIGHTEST = 4.0
+TEXTURE_SIGMA_HI_SOURCE_PX = 6.0
+TEXTURE_NARROWEST_SIGMA_HI = 0.4
+TEXTURE_CUTOFF_SIGMAS = 3.0
+TEXTURE_LARGEST_REACH_PX = 32
+
 [kind]
 type = "filter"
 output = "out"
@@ -91,7 +98,6 @@ fallback = "textured"
 [[kind.passes]]
 name = "post"
 wgsl = "post.wgsl"
-raw = "every_texel"
 reads = ["clear"]
 writes = { name = "out", format = "rgba32f" }
 when = ["presence.vibrance", "presence.saturation"]

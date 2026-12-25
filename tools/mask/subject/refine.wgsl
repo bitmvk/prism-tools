@@ -1,4 +1,5 @@
 #include "common.wgsl"
+#include "shared/channels.wgsl"
 
 const CELLS_EACH_SIDE = 2;
 const SIGMA_CELLS = 1.0;
@@ -11,23 +12,23 @@ struct Cell { centre_px: vec2f, guide: vec3f, mask: f32 }
 
 fn tile_px_of(global_px: vec2i) -> vec2i { return global_px - core_origin(); }
 
-fn bilinear_cell_guide(at_global_px: vec2f) -> vec3f {
+fn bilinear_cell_guide(cell_guide: texture_2d<f32>, at_global_px: vec2f) -> vec3f {
     let p = at_global_px - 0.5;
     let i = tile_px_of(vec2i(floor(p)));
     let f = p - floor(p);
-    let a = mix(core_load(tex_cell_guide, i).rgb, core_load(tex_cell_guide, i + vec2i(1, 0)).rgb, f.x);
-    let b = mix(core_load(tex_cell_guide, i + vec2i(0, 1)).rgb, core_load(tex_cell_guide, i + vec2i(1, 1)).rgb, f.x);
+    let a = mix(core_load(cell_guide, i).rgb, core_load(cell_guide, i + vec2i(1, 0)).rgb, f.x);
+    let b = mix(core_load(cell_guide, i + vec2i(0, 1)).rgb, core_load(cell_guide, i + vec2i(1, 1)).rgb, f.x);
     return mix(a, b, f.y);
 }
 
-fn texel_cell(texel: vec2i) -> Cell {
+fn texel_cell(cell_guide: texture_2d<f32>, texel: vec2i) -> Cell {
     let centre = (vec2f(texel) + 0.5) / mask_texels() * core_frame_size() * core_px_per_pt();
-    return Cell(centre, bilinear_cell_guide(centre), blob_bitmap_load(texel).r);
+    return Cell(centre, bilinear_cell_guide(cell_guide, centre), blob_bitmap_load(texel).r);
 }
 
-fn pixel_cell(global_px: vec2i) -> Cell {
+fn pixel_cell(guide: texture_2d<f32>, cell_mask: texture_2d<f32>, global_px: vec2i) -> Cell {
     let px = tile_px_of(global_px);
-    return Cell(vec2f(global_px) + 0.5, core_load(tex_guide, px).rgb, core_load(tex_cell_mask, px).r);
+    return Cell(vec2f(global_px) + 0.5, core_load(guide, px).rgb, core_load(cell_mask, px).r);
 }
 
 struct Moments { weight: f32, guide: vec3f, mask: f32, guide_mask: vec3f, square: vec3f, cross: vec3f }
@@ -44,7 +45,7 @@ fn with_cell(m: Moments, c: Cell, w: f32, origin: vec3f) -> Moments {
     );
 }
 
-fn moments_around(px: vec2i, origin: vec3f) -> Moments {
+fn moments_around(guide: texture_2d<f32>, cell_guide: texture_2d<f32>, cell_mask: texture_2d<f32>, px: vec2i, origin: vec3f) -> Moments {
     let here = vec2f(px + core_origin()) + 0.5;
     let texels = cells_are_texels();
     let at_cell = select(here - 0.5, here / core_px_per_pt() / core_frame_size() * mask_texels() - 0.5, texels);
@@ -55,7 +56,7 @@ fn moments_around(px: vec2i, origin: vec3f) -> Moments {
         for (var i = -CELLS_EACH_SIDE; i <= CELLS_EACH_SIDE; i++) {
             let at = nearest + vec2i(i, j);
             var c: Cell;
-            if (texels) { c = texel_cell(at); } else { c = pixel_cell(at); }
+            if (texels) { c = texel_cell(cell_guide, at); } else { c = pixel_cell(guide, cell_mask, at); }
             if (any(abs(c.centre_px - here) > vec2f(FARTHEST_CELL_PX))) { continue; }
             let away = vec2f(at) - at_cell;
             m = with_cell(m, c, exp(-dot(away, away) * inv_two_sigma2), origin);
@@ -86,13 +87,13 @@ fn cholesky_solve(a: Spd, rhs: vec3f, smallest_pivot: f32) -> vec3f {
     let x1 = (y1 - l21 * x2) / r1;
     let x0 = (y0 - l10 * x1 - l20 * x2) / r0;
     let x = vec3f(x0, x1, x2);
-    return select(vec3f(0.0), x, all(x == x) && all(abs(x) < vec3f(BRIGHTER_THAN_ANY_SCENE)));
+    return select(vec3f(0.0), x, all_numbers_below(LARGEST_HALF_FLOAT, x));
 }
 
-fn regressed_alpha(px: vec2i) -> f32 {
-    let origin = core_load(tex_guide, px).rgb;
-    let m = moments_around(px, origin);
-    if (!(m.weight > 0.0)) { return clamp(core_load(tex_cell_mask, px).r, 0.0, 1.0); }
+fn regressed_alpha(guide: texture_2d<f32>, cell_guide: texture_2d<f32>, cell_mask: texture_2d<f32>, px: vec2i) -> f32 {
+    let origin = core_load(guide, px).rgb;
+    let m = moments_around(guide, cell_guide, cell_mask, px, origin);
+    if (!(m.weight > 0.0)) { return clamp(core_load(cell_mask, px).r, 0.0, 1.0); }
     let guide_mean = m.guide / m.weight;
     let mask_mean = m.mask / m.weight;
     let luminance = max(core_luminance(guide_mean + origin), 0.0);
@@ -104,11 +105,7 @@ fn regressed_alpha(px: vec2i) -> f32 {
     return clamp(mask_mean - dot(slope, guide_mean), 0.0, 1.0);
 }
 
-@compute @workgroup_size(8, 8)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-    let dims = textureDimensions(core_out);
-    if (id.x >= dims.x || id.y >= dims.y) { return; }
-    let px = vec2i(id.xy);
-    let alpha = select(regressed_alpha(px), 0.0, params.bitmap == 0u);
-    textureStore(core_out, px, vec4f(alpha, 0.0, 0.0, 1.0));
+fn run(ctx: PassCtx, p: Params, guide: texture_2d<f32>, cell_guide: texture_2d<f32>, cell_mask: texture_2d<f32>) -> f32 {
+    if (p.bitmap == 0u) { return 0.0; }
+    return regressed_alpha(guide, cell_guide, cell_mask, ctx.px);
 }

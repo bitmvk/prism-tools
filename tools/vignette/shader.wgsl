@@ -1,5 +1,6 @@
+#include "shared/light.wgsl"
+
 const STOPS_AT_FULL_AMOUNT: f32 = 2.0;
-const MIDDLE_GREY: f32 = 0.18;
 const STOPS_FROM_GREY_TO_WHITE: f32 = 2.4739312;
 const DARKEST_LIGHT: f32 = 1e-6;
 const NARROWEST_FEATHER_PX: f32 = 1.5;
@@ -39,7 +40,7 @@ fn weight_one_at_the_corners(radius: f32, frame: vec2f, p: Params) -> f32 {
 }
 
 fn darkening(stops: f32, brightest: f32, highlights_kept: f32) -> f32 {
-    let stops_over_grey = log2(max(brightest, DARKEST_LIGHT) / MIDDLE_GREY);
+    let stops_over_grey = log2(max(brightest, DARKEST_LIGHT) / LIGHT_OF_MIDDLE_GREY);
     let kept = highlights_kept * smoothstep(0.0, STOPS_FROM_GREY_TO_WHITE, stops_over_grey);
     return exp2(stops * (1.0 - kept));
 }
@@ -55,7 +56,7 @@ fn apply(px: vec4f, ctx: PixelCtx, p: Params) -> vec4f {
     let radius = radius_one_at_the_corners(ctx.pos, ctx.frame, p.roundness / 100.0);
     let stops = p.amount / 100.0 * STOPS_AT_FULL_AMOUNT * weight_one_at_the_corners(radius, ctx.frame, p);
     if (stops == 0.0) { return px; }
-    let brightest = max(px.r, max(px.g, px.b));
+    let brightest = highest_channel(px.rgb);
     let highlights_kept = p.highlights / 100.0;
     if (stops < 0.0) { return vec4f(px.rgb * darkening(stops, brightest, highlights_kept), px.a); }
     return vec4f(px.rgb * brightening(stops, brightest, highlights_kept), px.a);

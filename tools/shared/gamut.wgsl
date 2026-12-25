@@ -1,12 +1,10 @@
 #include "core/oklab.wgsl"
+#include "shared/channels.wgsl"
 #include "shared/rec2020.wgsl"
 
 const GAMUT_SHARE_LEFT_UNTOUCHED = 0.8;
 const GAMUT_EDGE_BISECTIONS = 8;
 const DARKEST_LIGHTNESS_WITH_A_GAMUT = 1e-4;
-
-fn lowest_channel(rgb: vec3f) -> f32 { return min(rgb.r, min(rgb.g, rgb.b)); }
-fn highest_channel(rgb: vec3f) -> f32 { return max(rgb.r, max(rgb.g, rgb.b)); }
 
 fn eased_below(limit: f32, knee: f32, value: f32) -> f32 {
     let over = value - knee;

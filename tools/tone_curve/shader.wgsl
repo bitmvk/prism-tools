@@ -1,5 +1,6 @@
 #include "core/oklab.wgsl"
 #include "core/srgb.wgsl"
+#include "shared/channels.wgsl"
 #include "shared/rec2020.wgsl"
 
 const COLOR_MODE_FILM_LIKE = 0u;
@@ -55,8 +56,8 @@ fn per_channel(c: CoreCurve, rgb: vec3f) -> vec3f {
 }
 
 fn film_like(c: CoreCurve, rgb: vec3f) -> vec3f {
-    let lowest = min(rgb.r, min(rgb.g, rgb.b));
-    let highest = max(rgb.r, max(rgb.g, rgb.b));
+    let lowest = lowest_channel(rgb);
+    let highest = highest_channel(rgb);
     let new_lowest = curve_on_light(c, lowest);
     if (highest <= lowest) { return vec3f(new_lowest); }
     let share_of_range = (rgb - lowest) / (highest - lowest);

@@ -8,6 +8,13 @@ input = "mask"
 output = "mask"
 category = "masking"
 
+[constants]
+SIGMA_PER_RADIUS = 0.5
+CUTOFF_SIGMAS = 3.0
+SIGMAS_PER_COARSE_STEP = 4.0
+COARSEST_STEP = 8
+FINEST_GUIDED_STEP = 4
+
 [kind]
 type = "filter"
 output = "out"
@@ -15,35 +22,30 @@ output = "out"
 [[kind.passes]]
 name = "down"
 wgsl = "down.wgsl"
-raw = "every_texel"
 reads = ["mask"]
 writes = { name = "coarse", format = "r32f", scale = 0.5 }
 
 [[kind.passes]]
 name = "coarse_h"
 wgsl = "coarse_h.wgsl"
-raw = "every_texel"
 reads = ["coarse"]
 writes = { name = "coarse_h", format = "r32f", scale = 0.5 }
 
 [[kind.passes]]
 name = "coarse_v"
 wgsl = "coarse_v.wgsl"
-raw = "every_texel"
 reads = ["coarse_h"]
 writes = { name = "coarse_v", format = "r32f", scale = 0.5 }
 
 [[kind.passes]]
 name = "blur_h"
 wgsl = "blur_h.wgsl"
-raw = "every_texel"
 reads = ["mask"]
 writes = { name = "h", format = "r32f" }
 
 [[kind.passes]]
 name = "guided_down"
 wgsl = "guided_down.wgsl"
-raw = "every_texel"
 reads = ["mask"]
 writes = { name = "moments", format = "rgba32f", scale = 0.25 }
 when = ["edge_aware"]
@@ -51,7 +53,6 @@ when = ["edge_aware"]
 [[kind.passes]]
 name = "guided_h"
 wgsl = "guided_h.wgsl"
-raw = "every_texel"
 reads = ["moments"]
 writes = { name = "moments_h", format = "rgba32f", scale = 0.25 }
 when = ["edge_aware"]
@@ -59,7 +60,6 @@ when = ["edge_aware"]
 [[kind.passes]]
 name = "guided_solve"
 wgsl = "guided_solve.wgsl"
-raw = "every_texel"
 reads = ["moments_h"]
 writes = { name = "line", format = "rgba32f", scale = 0.25 }
 when = ["edge_aware"]
@@ -67,7 +67,6 @@ when = ["edge_aware"]
 [[kind.passes]]
 name = "guided_line_h"
 wgsl = "guided_line_h.wgsl"
-raw = "every_texel"
 reads = ["line"]
 writes = { name = "line_h", format = "rgba32f", scale = 0.25 }
 when = ["edge_aware"]
@@ -75,7 +74,6 @@ when = ["edge_aware"]
 [[kind.passes]]
 name = "guided_line_v"
 wgsl = "guided_line_v.wgsl"
-raw = "every_texel"
 reads = ["line_h"]
 writes = { name = "line_v", format = "rgba32f", scale = 0.25 }
 when = ["edge_aware"]
@@ -84,7 +82,6 @@ when = ["edge_aware"]
 name = "blurred"
 wgsl = "blurred.wgsl"
 reach = { hook = true }
-raw = "every_texel"
 reads = ["h", "coarse_v"]
 writes = { name = "blurred", format = "r32f" }
 
@@ -92,7 +89,6 @@ writes = { name = "blurred", format = "r32f" }
 name = "guided"
 wgsl = "guided.wgsl"
 reach = { hook = true }
-raw = "every_texel"
 reads = ["line_v"]
 writes = { name = "out", format = "r32f" }
 when = ["edge_aware"]

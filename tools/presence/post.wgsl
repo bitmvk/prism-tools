@@ -1,10 +1,5 @@
 #include "shared/presence.wgsl"
 
-@compute @workgroup_size(8, 8)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-    let dims = textureDimensions(core_out);
-    if (id.x >= dims.x || id.y >= dims.y) { return; }
-    let px = vec2i(id.xy);
-    let c = textureLoad(tex_clear, px, 0);
-    textureStore(core_out, px, apply_presence(c, params.presence.vibrance, params.presence.saturation));
+fn run(ctx: PassCtx, p: Params, clear: texture_2d<f32>) -> vec4f {
+    return apply_presence(textureLoad(clear, ctx.px, 0), p.presence.vibrance, p.presence.saturation);
 }

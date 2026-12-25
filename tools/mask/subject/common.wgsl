@@ -1,12 +1,7 @@
-const BRIGHTER_THAN_ANY_SCENE = 65504.0;
-const LARGEST_CELL_PX = 12.0;
-const LARGEST_FOOTPRINT_TAPS = 8;
+#include "shared/clamped_gaussian.wgsl"
 
-fn linear_guide(px: vec2i) -> vec3f {
-    let rgb = core_load(core_input, px).rgb;
-    let finite = all(rgb == rgb) && all(abs(rgb) < vec3f(BRIGHTER_THAN_ANY_SCENE));
-    return select(vec3f(0.0), max(rgb, vec3f(0.0)), finite);
-}
+const LARGEST_CELL_PX = 12.0;
+const NARROWEST_FEATHER_SIGMA = 0.01;
 
 fn mask_texels() -> vec2f { return vec2f(blob_bitmap_size()); }
 
@@ -33,35 +28,18 @@ fn box_mean_along(src: texture_2d<f32>, px: vec2i, along: vec2i, width_px: f32) 
     return sum / weight;
 }
 
-const FEATHER_SIGMA_PER_RADIUS = 0.5;
-const FEATHER_CUTOFF_SIGMAS = 3.0;
-fn feather_sigma() -> f32 { return max(params.feather * FEATHER_SIGMA_PER_RADIUS, 0.01); }
-fn feather_taps() -> i32 { return i32(ceil(feather_sigma() * FEATHER_CUTOFF_SIGMAS)); }
-
-fn feather_1d(src: texture_2d<f32>, px: vec2i, dir: vec2i) -> f32 {
-    let s = feather_sigma();
-    let r = feather_taps();
-    let inv_two_sigma2 = 1.0 / (2.0 * s * s);
-    var acc = core_load(src, px).r;
-    var ws = 1.0;
-    for (var i = 1; i <= r; i++) {
-        let w = exp(-f32(i * i) * inv_two_sigma2);
-        acc += (core_load(src, px + dir * i).r + core_load(src, px - dir * i).r) * w;
-        ws += 2.0 * w;
-    }
-    return acc / ws;
+fn feathered_along(src: texture_2d<f32>, px: vec2i, along: vec2i, p: Params) -> f32 {
+    let sigma = max(p.feather * FEATHER_SIGMA_PER_RADIUS, NARROWEST_FEATHER_SIGMA);
+    return clamped_gaussian(src, px, along, sigma, FEATHER_CUTOFF_SIGMAS).r;
 }
 
-const SHIFT_LONG_EDGE_SHARE_AT_FULL_STRENGTH = 0.01;
-const FULL_STRENGTH = 100.0;
-
-fn shift_px() -> f32 {
-    return abs(params.shift) / FULL_STRENGTH * SHIFT_LONG_EDGE_SHARE_AT_FULL_STRENGTH * core_px_per_pt();
+fn shift_px(p: Params) -> f32 {
+    return abs(p.shift) / FULL_STRENGTH * SHIFT_LONG_EDGE_SHARE_AT_FULL_STRENGTH * core_px_per_pt();
 }
 
-fn shifted_along(src: texture_2d<f32>, px: vec2i, along: vec2i) -> f32 {
-    let grows = params.shift > 0.0;
-    let reach = shift_px();
+fn shifted_along(src: texture_2d<f32>, px: vec2i, along: vec2i, p: Params) -> f32 {
+    let grows = p.shift > 0.0;
+    let reach = shift_px(p);
     let whole = i32(floor(reach));
     let part = reach - f32(whole);
     var m = core_load(src, px).r;
@@ -76,11 +54,4 @@ fn shifted_along(src: texture_2d<f32>, px: vec2i, along: vec2i) -> f32 {
         m = select(min(m, min(edge.x, edge.y)), max(m, max(edge.x, edge.y)), grows);
     }
     return m;
-}
-
-const MOST_CONTRAST_HALF_BAND = 0.49;
-
-fn with_contrast(soft: f32) -> f32 {
-    let lo = MOST_CONTRAST_HALF_BAND * params.contrast / FULL_STRENGTH;
-    return clamp((soft - lo) / (1.0 - 2.0 * lo), 0.0, 1.0);
 }

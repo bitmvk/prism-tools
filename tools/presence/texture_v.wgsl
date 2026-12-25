@@ -1,6 +1,6 @@
 #include "texture_common.wgsl"
 
-var<workgroup> bands_h: array<vec2f, 1152>;
+var<workgroup> bands_h: array<vec2f, TEXTURE_GROUP_W * (TEXTURE_GROUP_H + 2 * TEXTURE_MAX_R_HI)>;
 
 @compute @workgroup_size(16, 8)
 fn main(
@@ -42,9 +42,7 @@ fn main(
         ws_hi += 2.0 * wh;
     }
     let c = textureLoad(tex_dehazed, px, 0);
-    let l = max(core_luminance(c.rgb), 1e-6);
-    let ev = log2(l / 0.18);
-    let mid = 1.0 - smoothstep(1.5, 4.0, abs(ev));
+    let mid = 1.0 - smoothstep(1.5, 4.0, abs(texture_ev(c.rgb)));
     let band = acc_lo / ws_lo - acc_hi / ws_hi;
     let gain = select(amt, amt * 1.2, amt >= 0.0);
     let delta = clamp(gain * band, -2.0, 2.0) * mid;

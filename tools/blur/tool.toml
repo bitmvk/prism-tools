@@ -8,6 +8,10 @@ category = "effects"
 
 identity = "at_defaults"
 
+[constants]
+WIDEST_SIGMA_PER_TIMES_SMALLER = 5.333333333333333
+MOST_TIMES_SMALLER = 8
+
 [kind]
 type = "filter"
 output = "out"

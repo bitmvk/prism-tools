@@ -1,3 +1,6 @@
+const RED: u32 = 0u;
+const GREEN: u32 = 1u;
+
 fn mirrored_index(i: i32, count: i32) -> i32 {
     let period = max(2 * (count - 1), 1);
     let within = ((i % period) + period) % period;

@@ -18,8 +18,6 @@ end
 
 hooks.identity = mask_not_made_yet
 
-local SHIFT_LONG_EDGE_SHARE_AT_FULL_STRENGTH = 0.01
-local FULL_STRENGTH = 100
 local INTERPOLATED_AND_ROUNDING_PX = 2
 
 function hooks.reach(p: Params, ctx: Ctx, pass: string): Length

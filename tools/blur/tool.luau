@@ -5,21 +5,19 @@ local f32 = prism.f32
 local hooks: Hooks<Params> = {}
 
 local GAUSSIAN_REACH_IN_SIGMAS = 3
-local WIDEST_SIGMA_PER_TIMES_SMALLER = 16 / 3
-local SMALLEST = 8
 local TENT_AND_SPLINE_REACH_IN_SMALL_TEXELS = 3
 local GPU_SIGMA_TOLERANCE = 1e-4
 local PASSES_THAT_CARRY_ONE_AXIS_OF_THE_BLUR = table.freeze({ blur_h = true, blur_v = true })
 
 local function times_smaller_for(sigma: number): number
 	local times = 1
-	while times < SMALLEST do
+	while times < MOST_TIMES_SMALLER do
 		if sigma <= times * WIDEST_SIGMA_PER_TIMES_SMALLER then
 			return times
 		end
 		times *= 2
 	end
-	return SMALLEST
+	return MOST_TIMES_SMALLER
 end
 
 local function variance_of_shrinking_and_enlarging(times_smaller: number): number

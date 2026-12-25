@@ -1,7 +1,7 @@
 #include "kernel.wgsl"
+#include "shared/light.wgsl"
 
 const NOISE_STOPS_AT_FULL_STRENGTH = 0.2;
-const LIGHT_OF_MIDDLE_GREY = 0.18;
 const HALO_STOPS_AT_FULL_STRENGTH = 1.0;
 
 struct Surroundings {

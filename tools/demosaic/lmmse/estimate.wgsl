@@ -1,6 +1,5 @@
 #include "shared/mosaic.wgsl"
 
-const GREEN: u32 = 1u;
 const SIDE: i32 = 4;
 const WINDOW: f32 = 9.0;
 const SMALLEST_VARIANCE: f32 = 1e-10;

@@ -1,8 +1,5 @@
 #include "shared/mosaic.wgsl"
 
-const RED: u32 = 0u;
-const GREEN: u32 = 1u;
-
 fn run(ctx: PassCtx, p: Params) -> vec4f {
     let px = ctx.px;
     let here = stabilised_site(px);

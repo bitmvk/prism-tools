@@ -1,18 +1,14 @@
 #include "common.wgsl"
 
-@compute @workgroup_size(8, 8)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-    let dims = textureDimensions(core_out);
-    if (id.x >= dims.x || id.y >= dims.y || edge_aware() || blurs_at_full_size()) { return; }
-    let grid = coarse_grid(plain_step());
-    let texel = vec2i(id.xy);
-    if (any(texel >= grid.texels)) { return; }
-    let start = local_px_of_coarse(grid, texel);
-    var acc = 0.0;
+fn run(ctx: PassCtx, p: Params, mask: texture_2d<f32>) -> f32 {
+    let grid = coarse_grid(plain_step(p));
+    if (!blurs_coarsely(p) || any(ctx.px >= grid.texels)) { return 0.0; }
+    let start = local_px_of_coarse(grid, ctx.px);
+    var sum = 0.0;
     for (var y = 0; y < grid.step; y++) {
         for (var x = 0; x < grid.step; x++) {
-            acc += core_load(core_mask, start + vec2i(x, y)).r;
+            sum += core_load(mask, start + vec2i(x, y)).r;
         }
     }
-    textureStore(core_out, texel, vec4f(acc / f32(grid.step * grid.step), 0.0, 0.0, 1.0));
+    return sum / f32(grid.step * grid.step);
 }
