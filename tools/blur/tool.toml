@@ -27,6 +27,7 @@ writes = { name = "half", scale = 0.5, format = "rgba32f" }
 name = "half_h"
 wgsl = "small.wgsl"
 when = { hook = true }
+reach = { hook = true, along = "x" }
 constants = { STEP_X = 1, STEP_Y = 0 }
 reads = ["half"]
 writes = { name = "half_h", scale = 0.5, format = "rgba32f" }
@@ -35,6 +36,7 @@ writes = { name = "half_h", scale = 0.5, format = "rgba32f" }
 name = "half_v"
 wgsl = "small.wgsl"
 when = { hook = true }
+reach = { hook = true, along = "y" }
 constants = { STEP_X = 0, STEP_Y = 1 }
 reads = ["half_h"]
 writes = { name = "half_v", scale = 0.5, format = "rgba32f" }
@@ -50,6 +52,7 @@ writes = { name = "quarter", scale = 0.25, format = "rgba32f" }
 name = "quarter_h"
 wgsl = "small.wgsl"
 when = { hook = true }
+reach = { hook = true, along = "x" }
 constants = { STEP_X = 1, STEP_Y = 0 }
 reads = ["quarter"]
 writes = { name = "quarter_h", scale = 0.25, format = "rgba32f" }
@@ -58,6 +61,7 @@ writes = { name = "quarter_h", scale = 0.25, format = "rgba32f" }
 name = "quarter_v"
 wgsl = "small.wgsl"
 when = { hook = true }
+reach = { hook = true, along = "y" }
 constants = { STEP_X = 0, STEP_Y = 1 }
 reads = ["quarter_h"]
 writes = { name = "quarter_v", scale = 0.25, format = "rgba32f" }
@@ -73,6 +77,7 @@ writes = { name = "eighth", scale = 0.125, format = "rgba32f" }
 name = "eighth_h"
 wgsl = "small.wgsl"
 when = { hook = true }
+reach = { hook = true, along = "x" }
 constants = { STEP_X = 1, STEP_Y = 0 }
 reads = ["eighth"]
 writes = { name = "eighth_h", scale = 0.125, format = "rgba32f" }
@@ -81,6 +86,7 @@ writes = { name = "eighth_h", scale = 0.125, format = "rgba32f" }
 name = "eighth_v"
 wgsl = "small.wgsl"
 when = { hook = true }
+reach = { hook = true, along = "y" }
 constants = { STEP_X = 0, STEP_Y = 1 }
 reads = ["eighth_h"]
 writes = { name = "eighth_v", scale = 0.125, format = "rgba32f" }

@@ -10,6 +10,7 @@ local GPU_SIGMA_TOLERANCE = 1e-4
 local TIMES_SMALLER_OF_PASS = table.freeze({
 	cover = 1,
 	blur_h = 1,
+	blur_v = 1,
 	shrink_to_half = 2,
 	half_h = 2,
 	half_v = 2,
@@ -20,7 +21,6 @@ local TIMES_SMALLER_OF_PASS = table.freeze({
 	eighth_h = 8,
 	eighth_v = 8,
 })
-local PASSES_THAT_CARRY_ONE_AXIS_OF_THE_BLUR = table.freeze({ blur_h = true, blur_v = true })
 
 local function times_smaller_for(sigma: number): number
 	local times = 1
@@ -57,28 +57,20 @@ local function sigma_in_render_px(p: Params, ctx: Ctx): number
 	return f32(p.radius * ctx.render_px_per_source_px)
 end
 
-local function blurs(p: Params): boolean
-	return p.radius ~= 0 and p.amount ~= 0
+local function blurs_at_the_size_of(pass: string, p: Params, sigma: number): boolean
+	return p.radius ~= 0 and p.amount ~= 0 and TIMES_SMALLER_OF_PASS[pass] == times_smaller_for(sigma)
 end
 
 function hooks.runs(p: Params, ctx: Ctx, pass: string): boolean
-	return blurs(p) and TIMES_SMALLER_OF_PASS[pass] == times_smaller_for(sigma_in_render_px(p, ctx))
+	return blurs_at_the_size_of(pass, p, sigma_in_render_px(p, ctx))
 end
 
 function hooks.reach(p: Params, ctx: Ctx, pass: string): Length
-	assert(PASSES_THAT_CARRY_ONE_AXIS_OF_THE_BLUR[pass], `no reach for pass {pass}`)
-	if not blurs(p) then
+	local sigma = sigma_in_render_px(p, ctx)
+	if not blurs_at_the_size_of(pass, p, sigma) then
 		return { render_px = 0 }
 	end
-	local sigma = sigma_in_render_px(p, ctx)
-	local widest_sigma = sigma * (1 + GPU_SIGMA_TOLERANCE)
-	local narrowest_sigma = sigma * (1 - GPU_SIGMA_TOLERANCE)
-	return {
-		render_px = math.max(
-			reach_on_one_axis(widest_sigma, times_smaller_for(narrowest_sigma)),
-			reach_on_one_axis(widest_sigma, times_smaller_for(widest_sigma))
-		),
-	}
+	return { render_px = reach_on_one_axis(sigma * (1 + GPU_SIGMA_TOLERANCE), times_smaller_for(sigma)) }
 end
 
 return hooks
