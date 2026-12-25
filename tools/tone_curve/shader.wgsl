@@ -3,9 +3,6 @@
 #include "shared/channels.wgsl"
 #include "shared/rec2020.wgsl"
 
-const COLOR_MODE_FILM_LIKE = 0u;
-const COLOR_MODE_LUMINANCE = 1u;
-
 const ENCODED_PER_STOP_ABOVE_WHITE = 0.30469595;
 const END_SLOPE_STEP = 0.0009765625;
 const LARGEST_EXTRA_OF_A_STEEP_END = 0.3;
