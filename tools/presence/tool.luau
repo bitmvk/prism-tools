@@ -226,11 +226,11 @@ local function haze_lines_over_guide(img: Image, w: number, h: number, air: { nu
 	local haze = without_specks_and_with_outlines_restored(per_pixel_haze, w, h)
 	local lines = lines_through_windows(window_moments_per_cell(haze, guide, w, h))
 	local cells_w, cells_h = lines:size()
-	local map = table.create(2 + 2 * cells_w * cells_h, 0)
-	map[1], map[2] = cells_w, cells_h
+	local map = { cells_w, cells_h }
+	assert(#map == HAZE_MAP_HEADER_FLOATS, "the shader reads the lines from right after the header")
 	for y, row in lines:rows() do
 		for x = 0, cells_w - 1 do
-			local slope_at = 3 + 2 * (cells_w * y + x)
+			local slope_at = HAZE_MAP_HEADER_FLOATS + 1 + 2 * (cells_w * y + x)
 			map[slope_at] = buffer.readf32(row, 2 * x * F32_BYTES)
 			map[slope_at + 1] = buffer.readf32(row, (2 * x + 1) * F32_BYTES)
 		end

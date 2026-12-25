@@ -97,9 +97,9 @@ local TEMP_SLIDER = table.freeze({ min = 2000, max = 50000 })
 local D65_X, D65_Y = 0.3127, 0.3290
 local DUV_PER_LOCUS_TINT_UNIT = 1e-4
 local LIGHTROOM_TINT_OF_ONE_LOCUS_TINT_UNIT = -0.3
-local LOCUS_TINT_PER_LIGHTROOM_TINT = -1 / 0.3
+local LOCUS_TINT_PER_LIGHTROOM_TINT = 1 / LIGHTROOM_TINT_OF_ONE_LOCUS_TINT_UNIT
 local LOCUS_BISECTION_STEPS = 60
-local V1_TINT_TO_LIGHTROOM_TINT = f32(-0.3)
+local V1_TINT_TO_LIGHTROOM_TINT = f32(LIGHTROOM_TINT_OF_ONE_LOCUS_TINT_UNIT)
 
 local function times(m: Matrix, v: { number }): { number }
 	local out = {}

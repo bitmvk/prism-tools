@@ -1,6 +1,5 @@
 #include "shared/channels.wgsl"
 
-const HAZE_MAP_HEADER_FLOATS = 2u;
 const HAZE_LARGEST_GAIN = 4.0;
 const HAZE_SHARE_OF_DARKEST_CHANNEL_REMOVED_AT_MOST = 0.98;
 const HAZE_COLOUR_RECOVERY = 0.6;

@@ -10,6 +10,7 @@ advisories = [{ after = "bitmvk.tone" }]
 identity = "at_defaults"
 
 [constants]
+HAZE_MAP_HEADER_FLOATS = 2
 HAZE_GUIDE_BRIGHTEST = 4.0
 TEXTURE_SIGMA_HI_SOURCE_PX = 6.0
 TEXTURE_NARROWEST_SIGMA_HI = 0.4
