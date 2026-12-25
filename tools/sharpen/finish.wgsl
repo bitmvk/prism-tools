@@ -10,8 +10,7 @@ struct Surroundings {
     detail_energy: f32,
 }
 
-fn surroundings_without(here: f32, levels: texture_2d<f32>, px: vec2i, sigma: f32) -> Surroundings {
-    let total = sharpen_weights_total(sigma);
+fn surroundings_without(here: f32, levels: texture_2d<f32>, px: vec2i, sigma: f32, total: f32) -> Surroundings {
     let beside = sharpen_falloff(sigma, 1) / (total * total);
     let diagonal = beside * sharpen_falloff(sigma, 1);
     var around = Surroundings(1e9, -1e9, 0.0);
@@ -50,8 +49,8 @@ fn limited_to_surroundings(boost: f32, here: f32, around: Surroundings, halo: f3
 
 fn run(ctx: PassCtx, p: Params, levels: texture_2d<f32>) -> vec4f {
     let px = textureLoad(core_input, ctx.px, 0);
-    let level = textureLoad(levels, ctx.px, 0).xy;
-    let around = surroundings_without(level.x, levels, ctx.px, sharpen_sigma(p.radius));
+    let level = textureLoad(levels, ctx.px, 0).xyz;
+    let around = surroundings_without(level.x, levels, ctx.px, sharpen_sigma(p.radius), level.z);
     let above_noise = share_above_noise(around.detail_energy, level.y, p.noise);
     let boost = p.amount / 100.0 * above_noise * (level.x - level.y);
     return vec4f(px.rgb * exp2(limited_to_surroundings(boost, level.x, around, p.halo)), px.a);

@@ -16,5 +16,5 @@ fn main(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_id) 
         total += 2.0 * falloff;
     }
     let here = light_stops(textureLoad(core_input, px, 0).rgb);
-    textureStore(core_out, px, vec4f(here, sum / total, 0.0, 1.0));
+    textureStore(core_out, px, vec4f(here, sum / total, total, 1.0));
 }
