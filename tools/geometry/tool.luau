@@ -51,11 +51,17 @@ local MIN_POSITIVE = 1.1754943508222875e-38
 local PRESET_ASPECTS: { Aspect } = table.freeze({ "1_1", "4_5", "5_7", "3_4", "2_3", "9_16" })
 local ASPECTS_OF_V1: { Aspect } = table.freeze({ "original", "free", table.unpack(PRESET_ASPECTS) })
 local ASPECTS: { Aspect } = table.freeze({ "perspective", table.unpack(ASPECTS_OF_V1) })
-local WIDTH_OVER_HEIGHT_OF_PRESET: { [Aspect]: number } = {}
-assert(#PRESET_ASPECTS == #PRESET_ASPECT_WIDTH_OVER_HEIGHT, "every preset aspect has a width over height")
-for i, aspect in PRESET_ASPECTS do
-	WIDTH_OVER_HEIGHT_OF_PRESET[aspect] = PRESET_ASPECT_WIDTH_OVER_HEIGHT[i]
+
+local function width_over_height_by_preset(): { [Aspect]: number }
+	assert(#PRESET_ASPECTS == #PRESET_ASPECT_WIDTH_OVER_HEIGHT, "every preset aspect has a width over height")
+	local by_preset = {}
+	for i, aspect in PRESET_ASPECTS do
+		by_preset[aspect] = PRESET_ASPECT_WIDTH_OVER_HEIGHT[i]
+	end
+	return table.freeze(by_preset)
 end
+
+local WIDTH_OVER_HEIGHT_OF_PRESET = width_over_height_by_preset()
 local CORNERS_OF_THE_RECT: Quad = table.freeze({ vector.create(0, 0), vector.create(1, 0), vector.create(1, 1), vector.create(0, 1) })
 local TURNS: { Turn } = table.freeze({ "0", "90", "180", "270" })
 
